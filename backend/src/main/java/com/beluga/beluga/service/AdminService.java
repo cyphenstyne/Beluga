@@ -49,6 +49,23 @@ public class AdminService {
     private final DtoMapper mapper;
 
     @Transactional(readOnly = true)
+    public List<AdminDtos.AdminProviderSnapshotDto> listActiveProviders() {
+        currentUserService.requireAdmin();
+        return providerRepository.findByUserStatus(AccountStatus.ACTIVE).stream()
+                .filter(p -> p.getApprovalStatus() == ApprovalStatus.APPROVED)
+                .map(p -> getProviderSnapshot(p.getUserId()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminDtos.AdminStudentDetailDto> listActiveStudents() {
+        currentUserService.requireAdmin();
+        return studentRepository.findByUserStatus(AccountStatus.ACTIVE).stream()
+                .map(s -> getStudentDetail(s.getUserId()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<AdminDtos.PendingProviderDto> listPendingProviders() {
         currentUserService.requireAdmin();
         return providerRepository.findByApprovalStatus(ApprovalStatus.PENDING_REVIEW).stream()

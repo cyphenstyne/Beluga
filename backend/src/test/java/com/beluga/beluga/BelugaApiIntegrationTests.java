@@ -58,6 +58,14 @@ class BelugaApiIntegrationTests {
         mockMvc.perform(get("/api/v1/roles"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3));
+
+        mockMvc.perform(get("/api/v1/auth/check-username?username=admin"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false));
+
+        mockMvc.perform(get("/api/v1/auth/check-username?username=fresh_user_99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true));
     }
 
     @Test
@@ -92,7 +100,12 @@ class BelugaApiIntegrationTests {
     @Order(3)
     void studentProgressCompletionAndAdminRemedyFlowWorkEndToEnd() throws Exception {
         Cookie studentCookie = loginAndGetAccessCookie("amitendu.dev@beluga.local", "Student@123");
-        Cookie adminCookie = loginAndGetAccessCookie("admin@beluga.local", "Admin@123");
+        Cookie adminCookie = loginAndGetAccessCookie("admin", "admin");
+
+        // Student profile ID has S-<UUID> format
+        mockMvc.perform(get("/api/v1/me/profile").cookie(studentCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(org.hamcrest.Matchers.startsWith("S-")));
 
         // Student cannot access admin routes
         mockMvc.perform(get("/api/v1/admin/providers").cookie(studentCookie))

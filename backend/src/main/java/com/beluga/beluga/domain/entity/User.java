@@ -36,6 +36,9 @@ public class User {
     @Column(nullable = false, unique = true, length = 255)
     private String email;
 
+    @Column(unique = true, length = 60)
+    private String username;
+
     @Column(nullable = false, length = 255)
     private String passwordHash;
 
@@ -58,6 +61,9 @@ public class User {
     void onCreate() {
         Instant now = Instant.now();
         this.email = this.email.trim().toLowerCase();
+        if (this.username != null) {
+            this.username = this.username.trim().toLowerCase();
+        }
         this.createdAt = now;
         this.updatedAt = now;
     }
@@ -65,6 +71,9 @@ public class User {
     @PreUpdate
     void onUpdate() {
         this.email = this.email.trim().toLowerCase();
+        if (this.username != null) {
+            this.username = this.username.trim().toLowerCase();
+        }
         this.updatedAt = Instant.now();
     }
 }

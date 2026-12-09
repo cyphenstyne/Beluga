@@ -1,12 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import {
-  RiAdminLine,
   RiArrowRightSLine,
-  RiBuildingLine,
   RiCheckLine,
   RiComputerLine,
   RiEyeOffLine,
-  RiGraduationCapLine,
   RiLayoutColumnLine,
   RiLogoutBoxLine,
   RiMoonLine,
@@ -49,7 +46,6 @@ import { getInitials } from '@/lib/utils'
 import {
   ROLE_META,
   getRoleFromPathname,
-  type DashboardRoleKey,
 } from '@/routes/route-registry'
 import { ROUTES } from '@/routes/route-registry'
 
@@ -84,24 +80,6 @@ const SIDEBAR_MODE_OPTIONS: ReadonlyArray<SegmentedOption<SidebarMode>> = [
     value: 'hidden',
     label: 'Hide',
     icon: <RiEyeOffLine className="size-3.5" />,
-  },
-]
-
-const ROLE_SWITCH_OPTIONS: ReadonlyArray<SegmentedOption<DashboardRoleKey>> = [
-  {
-    value: 'student',
-    label: 'Student',
-    icon: <RiGraduationCapLine className="size-3.5" />,
-  },
-  {
-    value: 'provider',
-    label: 'Provider',
-    icon: <RiBuildingLine className="size-3.5" />,
-  },
-  {
-    value: 'admin',
-    label: 'Admin',
-    icon: <RiAdminLine className="size-3.5" />,
   },
 ]
 
@@ -380,15 +358,6 @@ export function NavUser({
                 }}
               />
             ) : null}
-
-            <MenuSegmentedRow
-              title="Switch view"
-              value={role}
-              options={ROLE_SWITCH_OPTIONS}
-              onSelect={(nextRole) => {
-                navigateAndClose(ROLE_META[nextRole].defaultRoute)
-              }}
-            />
 
             <DropdownMenuSeparator />
 

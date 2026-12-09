@@ -54,9 +54,9 @@ export function LoginForm({
     event: React.FormEvent<HTMLFormElement>,
   ) => {
     event.preventDefault()
-    const trimmedEmail = email.trim()
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      setError('Enter a valid email address.')
+    const trimmedIdentifier = email.trim()
+    if (!trimmedIdentifier) {
+      setError('Enter your email or username.')
       return
     }
     if (password.length === 0) {
@@ -67,7 +67,7 @@ export function LoginForm({
     setError(null)
     setIsSubmitting(true)
     try {
-      const auth = await loginWithBackend(trimmedEmail, password)
+      const auth = await loginWithBackend(trimmedIdentifier, password)
       const portal = mapBackendRoleToPortal(auth.user.role)
       setResolvedRoute({ route: portal.route, portalName: portal.portalName })
       goToStep('otp')
@@ -126,16 +126,16 @@ export function LoginForm({
             </p>
           </div>
           <Field>
-            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <FieldLabel htmlFor="email">Email or Username</FieldLabel>
             <Input
               id="email"
-              type="email"
+              type="text"
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value)
                 if (error) setError(null)
               }}
-              placeholder="student@beluga.local"
+              placeholder="admin or student@beluga.local"
               required
             />
           </Field>

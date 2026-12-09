@@ -100,17 +100,17 @@ public class DtoMapper {
                 .map(this::toEducationDto)
                 .toList();
         return new StudentDtos.StudentProfileDto(
-                String.valueOf(s.getUserId()),
+                s.getPublicId() != null ? s.getPublicId() : String.valueOf(s.getUserId()),
                 s.getUser().getEmail(),
-                s.getFullName(),
+                s.getFullName() != null ? s.getFullName() : "",
                 s.getDateOfBirth(),
                 s.getLastQualification().getJsonValue(),
                 educations,
-                s.getPrimaryPhone(),
+                s.getPrimaryPhone() != null ? s.getPrimaryPhone() : "",
                 s.getSecondaryPhone(),
-                s.getEmploymentStatus(),
+                s.getEmploymentStatus() != null ? s.getEmploymentStatus() : "STUDENT",
                 s.getEmployer(),
-                s.getCurrentJobRole(),
+                s.getCurrentJobRole() != null ? s.getCurrentJobRole() : "",
                 toAddressDto(s.getPresentAddress()),
                 s.isSameAsPresentAddress() ? toAddressDto(s.getPresentAddress()) : toAddressDto(s.getPermanentAddress()),
                 s.isSameAsPresentAddress()

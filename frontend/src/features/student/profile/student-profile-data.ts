@@ -189,16 +189,16 @@ export function normalizeStudentProfile(
 
   return {
     id: profile.id,
-    name: profile.name.trim(),
-    dateOfBirth: profile.dateOfBirth.trim(),
+    name: (profile.name ?? '').trim(),
+    dateOfBirth: (profile.dateOfBirth ?? '').trim(),
     lastQualification:
       normalizedEducations[0]?.qualification ?? profile.lastQualification,
     educations: normalizedEducations,
-    primaryPhone: profile.primaryPhone.trim(),
+    primaryPhone: (profile.primaryPhone ?? '').trim(),
     secondaryPhone: trimmedSecondary.length > 0 ? trimmedSecondary : null,
-    employmentStatus: profile.employmentStatus.trim(),
+    employmentStatus: (profile.employmentStatus ?? '').trim(),
     employer: trimmedEmployer.length > 0 ? trimmedEmployer : null,
-    currentRole: profile.currentRole.trim(),
+    currentRole: (profile.currentRole ?? '').trim(),
     presentAddress: normalizedPresent,
     permanentAddress: normalizedPermanent,
     sameAsPresentAddress: profile.sameAsPresentAddress,
@@ -249,6 +249,14 @@ export function validateStudentProfile(
 
   if (!normalized.employmentStatus) {
     errors.employmentStatus = 'Select an employment status.'
+  } else if (
+    (normalized.employmentStatus === 'Employed' ||
+      normalized.employmentStatus === 'Freelance / Self-Employed' ||
+      normalized.employmentStatus.toUpperCase() === 'EMPLOYED') &&
+    hasFutureGraduationYear(normalized.educations)
+  ) {
+    errors.employmentStatus =
+      'Students with a future graduation year cannot be marked as Employed.'
   }
 
   if (normalized.currentRole.length < 2) {
@@ -266,6 +274,16 @@ export function validateStudentProfile(
   }
 
   return errors
+}
+
+export function hasFutureGraduationYear(
+  educations: ReadonlyArray<StudentEducationEntry>,
+): boolean {
+  const currentYear = new Date().getFullYear()
+  return educations.some((entry) => {
+    const parsed = Number(entry.endYear)
+    return Number.isFinite(parsed) && parsed > currentYear
+  })
 }
 
 export function calculateAge(dateOfBirth: string): number | null {

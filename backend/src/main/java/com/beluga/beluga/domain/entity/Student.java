@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @Entity
 @Table(name = "students")
@@ -43,6 +44,9 @@ public class Student {
 
     @Id
     private Long userId;
+
+    @Column(unique = true, length = 42)
+    private String publicId;
 
     @OneToOne(optional = false)
     @MapsId
@@ -131,6 +135,9 @@ public class Student {
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
+        if (this.publicId == null || this.publicId.isBlank()) {
+            this.publicId = "S-" + UUID.randomUUID();
+        }
         this.createdAt = now;
         this.updatedAt = now;
     }

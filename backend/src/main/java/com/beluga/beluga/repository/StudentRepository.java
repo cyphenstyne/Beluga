@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface StudentRepository extends JpaRepository<Student, Long> {
 
@@ -23,6 +24,8 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
             @Param("search") String search,
             Pageable pageable
     );
+
+    Optional<Student> findByPublicId(String publicId);
 
     List<Student> findByUserStatus(AccountStatus status);
 }

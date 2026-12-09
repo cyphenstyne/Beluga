@@ -65,12 +65,15 @@ public class AuthService {
             throw ApiException.conflict("An account with this email already exists.");
         }
 
+        String resolvedUsername = resolveUniqueUsername(request.username(), normalizedEmail);
+
         AccountStatus initialStatus = request.role() == UserRole.COURSE_PROVIDER
                 ? AccountStatus.PENDING_REVIEW
                 : AccountStatus.ACTIVE;
 
         User user = userRepository.save(User.builder()
                 .email(normalizedEmail)
+                .username(resolvedUsername)
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .role(request.role())
                 .status(initialStatus)
@@ -130,7 +133,9 @@ public class AuthService {
 
     @Transactional
     public AuthDtos.AuthResponse login(AuthDtos.LoginRequest request, HttpServletResponse response) {
-        User user = userRepository.findByEmailIgnoreCase(request.email().trim())
+        String identifier = request.email().trim();
+        User user = userRepository.findByEmailIgnoreCase(identifier)
+                .or(() -> userRepository.findByUsernameIgnoreCase(identifier))
                 .orElseThrow(() -> ApiException.unauthorized("Invalid email or password"));
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
@@ -192,6 +197,18 @@ public class AuthService {
     public AuthDtos.AuthUserDto me() {
         User user = currentUserService.requireAuthenticatedUser();
         return toAuthUserDto(user, resolveDisplayName(user));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isUsernameAvailable(String username) {
+        if (username == null) {
+            return false;
+        }
+        String normalized = username.trim().toLowerCase();
+        if (!normalized.matches("^[a-z0-9._-]{3,30}$")) {
+            return false;
+        }
+        return !userRepository.existsByUsernameIgnoreCase(normalized);
     }
 
     private String issueSessionCookies(User user, HttpServletResponse response) {
@@ -258,10 +275,32 @@ public class AuthService {
         return new AuthDtos.AuthUserDto(
                 String.valueOf(user.getId()),
                 user.getEmail(),
+                user.getUsername(),
                 user.getRole(),
                 user.getStatus(),
                 displayName
         );
+    }
+
+    private String resolveUniqueUsername(String requestedUsername, String email) {
+        if (requestedUsername != null && !requestedUsername.isBlank()) {
+            String normalized = requestedUsername.trim().toLowerCase();
+            if (userRepository.existsByUsernameIgnoreCase(normalized)) {
+                throw ApiException.conflict("This username is already taken.");
+            }
+            return normalized;
+        }
+        String base = email.substring(0, email.indexOf('@'))
+                .replaceAll("[^a-zA-Z0-9._-]", "");
+        if (base.length() < 3) {
+            base = "user_" + base;
+        }
+        String candidate = base;
+        int suffix = 1;
+        while (userRepository.existsByUsernameIgnoreCase(candidate)) {
+            candidate = base + suffix++;
+        }
+        return candidate;
     }
 
     private String validateWebsiteUrl(String url) {

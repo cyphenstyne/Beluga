@@ -39,6 +39,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -57,17 +58,11 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (userRepository.count() > 0) {
+        User admin = ensureDefaultAdmin();
+        backfillStudentPublicIds();
+        if (userRepository.count() > 1) {
             return; // Keep existing persistent H2 data across restarts
         }
-
-        // 1. Seed Admin
-        User admin = userRepository.save(User.builder()
-                .email("admin@beluga.local")
-                .passwordHash(passwordEncoder.encode("Admin@123"))
-                .role(UserRole.ADMIN)
-                .status(AccountStatus.ACTIVE)
-                .build());
 
         // 2. Seed Skills & Career Roles
         Set<Skill> backendSkills = skillService.resolveSkills(List.of("Java", "Spring Boot", "PostgreSQL", "REST APIs", "Docker"));
@@ -104,6 +99,7 @@ public class DataSeeder implements CommandLineRunner {
         // 3. Seed Approved Provider
         User providerUser = userRepository.save(User.builder()
                 .email("ops@apexcloud.academy")
+                .username("apexcloud")
                 .passwordHash(passwordEncoder.encode("Provider@123"))
                 .role(UserRole.COURSE_PROVIDER)
                 .status(AccountStatus.ACTIVE)
@@ -133,6 +129,7 @@ public class DataSeeder implements CommandLineRunner {
         // Pending Provider for Admin Review queue
         User pendingProviderUser = userRepository.save(User.builder()
                 .email("hello@skillforge.org")
+                .username("skillforge")
                 .passwordHash(passwordEncoder.encode("Provider@123"))
                 .role(UserRole.COURSE_PROVIDER)
                 .status(AccountStatus.PENDING_REVIEW)
@@ -216,6 +213,7 @@ public class DataSeeder implements CommandLineRunner {
         // 6. Seed Student
         User studentUser = userRepository.save(User.builder()
                 .email("amitendu.dev@beluga.local")
+                .username("amitendu")
                 .passwordHash(passwordEncoder.encode("Student@123"))
                 .role(UserRole.STUDENT)
                 .status(AccountStatus.ACTIVE)
@@ -261,5 +259,32 @@ public class DataSeeder implements CommandLineRunner {
                 .progressPercent(35)
                 .lastWatchedVideo(springCourse.getVideos().get(0))
                 .build());
+    }
+
+    private void backfillStudentPublicIds() {
+        List<Student> missing = studentRepository.findAll().stream()
+                .filter(s -> s.getPublicId() == null || s.getPublicId().isBlank())
+                .peek(s -> s.setPublicId("S-" + UUID.randomUUID()))
+                .toList();
+        if (!missing.isEmpty()) {
+            studentRepository.saveAll(missing);
+        }
+    }
+
+    private User ensureDefaultAdmin() {
+        return userRepository.findByEmailIgnoreCase("admin@beluga.local")
+                .map(existing -> {
+                    existing.setUsername("admin");
+                    existing.setPasswordHash(passwordEncoder.encode("admin"));
+                    existing.setStatus(AccountStatus.ACTIVE);
+                    return userRepository.save(existing);
+                })
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .email("admin@beluga.local")
+                        .username("admin")
+                        .passwordHash(passwordEncoder.encode("admin"))
+                        .role(UserRole.ADMIN)
+                        .status(AccountStatus.ACTIVE)
+                        .build()));
     }
 }

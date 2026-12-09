@@ -18,8 +18,9 @@ import {
 import {
   loadStudentProfile,
   saveStudentProfile,
+  useStudentCertificates,
 } from '@/features/student/student-store'
-import { useStudentCertificates } from '@/features/student/student-store'
+import { syncStudentProfileToBackend } from '@/lib/backend-sync'
 import type { Address } from '@/types/common'
 import type {
   StudentCertificate,
@@ -252,7 +253,16 @@ export default function StudentProfilePage() {
     setLastSavedAt(
       new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     )
-    toast.success('Student profile updated.')
+    void syncStudentProfileToBackend(normalized)
+      .then((persisted) => {
+        setSavedProfile(persisted)
+        saveStudentProfile(persisted)
+        setDraftProfile(persisted)
+        toast.success('Student profile updated.')
+      })
+      .catch(() => {
+        toast.success('Student profile saved locally.')
+      })
   }
 
   const handleReset = () => {

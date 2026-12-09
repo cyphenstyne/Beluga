@@ -1,10 +1,10 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
+import { PublicOnlyRoute, RequireAuth } from '@/features/auth/AuthGuard'
 import { AppLayout } from '@/layouts/AppLayout'
 import { PublicLayout } from '@/layouts/PublicLayout'
-import { hydrateSessionFromBackend } from '@/lib/backend-sync'
 import { ROUTES } from '@/routes/route-registry'
 
 const LandingPage = lazy(() => import('@/public/LandingPage'))
@@ -37,10 +37,6 @@ const AdminCourseProvidersPage = lazy(
 )
 
 export function App() {
-  useEffect(() => {
-    void hydrateSessionFromBackend()
-  }, [])
-
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
@@ -48,82 +44,90 @@ export function App() {
           <Routes>
           <Route element={<PublicLayout />}>
             <Route path={ROUTES.public.home} element={<LandingPage />} />
-            <Route path={ROUTES.public.login} element={<LoginPage />} />
-            <Route path={ROUTES.public.register} element={<RegisterPage />} />
+            <Route element={<PublicOnlyRoute />}>
+              <Route path={ROUTES.public.login} element={<LoginPage />} />
+              <Route path={ROUTES.public.register} element={<RegisterPage />} />
+            </Route>
           </Route>
 
           <Route element={<AppLayout />}>
-            <Route
-              path={ROUTES.student.courses}
-              element={<StudentCoursesPage />}
-            />
-            <Route
-              path={ROUTES.student.helperAi}
-              element={<StudentHelperAiPage />}
-            />
-            <Route
-              path={ROUTES.student.dashboard}
-              element={<StudentDashboardPage />}
-            />
-            <Route
-              path={ROUTES.student.profile}
-              element={<StudentProfilePage />}
-            />
-            <Route
-              path={ROUTES.student.allRoles}
-              element={<StudentAllRolesPage />}
-            />
-            <Route
-              path={ROUTES.student.feedback}
-              element={<CommonFeedbackPage />}
-            />
+            <Route element={<RequireAuth allowedRoles={['STUDENT']} />}>
+              <Route
+                path={ROUTES.student.courses}
+                element={<StudentCoursesPage />}
+              />
+              <Route
+                path={ROUTES.student.helperAi}
+                element={<StudentHelperAiPage />}
+              />
+              <Route
+                path={ROUTES.student.dashboard}
+                element={<StudentDashboardPage />}
+              />
+              <Route
+                path={ROUTES.student.profile}
+                element={<StudentProfilePage />}
+              />
+              <Route
+                path={ROUTES.student.allRoles}
+                element={<StudentAllRolesPage />}
+              />
+              <Route
+                path={ROUTES.student.feedback}
+                element={<CommonFeedbackPage />}
+              />
+            </Route>
 
-            <Route
-              path={ROUTES.provider.dashboard}
-              element={<ProviderDashboardPage />}
-            />
-            <Route
-              path={ROUTES.provider.courses}
-              element={<ProviderCoursesPage />}
-            />
-            <Route
-              path={ROUTES.provider.trainers}
-              element={<ProviderTrainersPage />}
-            />
-            <Route
-              path={ROUTES.provider.allRoles}
-              element={<ProviderAllRolesPage />}
-            />
-            <Route
-              path={ROUTES.provider.profile}
-              element={<ProviderProfilePage />}
-            />
-            <Route
-              path={ROUTES.provider.feedback}
-              element={<CommonFeedbackPage />}
-            />
+            <Route element={<RequireAuth allowedRoles={['COURSE_PROVIDER']} />}>
+              <Route
+                path={ROUTES.provider.dashboard}
+                element={<ProviderDashboardPage />}
+              />
+              <Route
+                path={ROUTES.provider.courses}
+                element={<ProviderCoursesPage />}
+              />
+              <Route
+                path={ROUTES.provider.trainers}
+                element={<ProviderTrainersPage />}
+              />
+              <Route
+                path={ROUTES.provider.allRoles}
+                element={<ProviderAllRolesPage />}
+              />
+              <Route
+                path={ROUTES.provider.profile}
+                element={<ProviderProfilePage />}
+              />
+              <Route
+                path={ROUTES.provider.feedback}
+                element={<CommonFeedbackPage />}
+              />
+            </Route>
 
-            <Route
-              path={ROUTES.admin.dashboard}
-              element={<AdminDashboardPage />}
-            />
-            <Route
-              path={ROUTES.admin.pendingReview}
-              element={<AdminPendingReviewPage />}
-            />
-            <Route path={ROUTES.admin.kicked} element={<AdminKickedPage />} />
-            <Route
-              path={ROUTES.admin.students}
-              element={<AdminStudentsPage />}
-            />
-            <Route
-              path={ROUTES.admin.courseProviders}
-              element={<AdminCourseProvidersPage />}
-            />
-            <Route
-              path={ROUTES.admin.feedback}
-              element={<CommonFeedbackPage />}
-            />
+            <Route element={<RequireAuth allowedRoles={['ADMIN']} />}>
+              <Route
+                path={ROUTES.admin.dashboard}
+                element={<AdminDashboardPage />}
+              />
+              <Route
+                path={ROUTES.admin.pendingReview}
+                element={<AdminPendingReviewPage />}
+              />
+              <Route path={ROUTES.admin.kicked} element={<AdminKickedPage />} />
+              <Route
+                path={ROUTES.admin.students}
+                element={<AdminStudentsPage />}
+              />
+              <Route
+                path={ROUTES.admin.courseProviders}
+                element={<AdminCourseProvidersPage />}
+              />
+              <Route
+                path={ROUTES.admin.feedback}
+                element={<CommonFeedbackPage />}
+              />
+            </Route>
           </Route>
 
           <Route path="*" element={<Navigate to={ROUTES.public.home} replace />} />

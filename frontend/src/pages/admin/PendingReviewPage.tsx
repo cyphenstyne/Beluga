@@ -22,6 +22,10 @@ import {
 import { PendingReviewHistorySection } from '@/features/admin/pending-review/PendingReviewHistorySection'
 import { PendingReviewSummaryCards } from '@/features/admin/pending-review/PendingReviewSummaryCards'
 import { useHeaderTabCounts } from '@/components/header-tabs'
+import {
+  syncAdminApproveProvider,
+  syncAdminRejectProvider,
+} from '@/lib/backend-sync'
 import { toDateKey } from '@/lib/calendar'
 import type {
   PendingProvider,
@@ -77,6 +81,7 @@ export default function AdminPendingReviewPage() {
   }
 
   const handleApproveProvider = (provider: PendingProvider) => {
+    void syncAdminApproveProvider(provider.id).catch(() => {})
     const todayKey = toDateKey(new Date())
 
     const nextPending = pendingProviders.filter(
@@ -108,6 +113,7 @@ export default function AdminPendingReviewPage() {
   }
 
   const handleConfirmReject = (provider: PendingProvider, reason: string) => {
+    void syncAdminRejectProvider(provider.id, reason).catch(() => {})
     const todayKey = toDateKey(new Date())
 
     const nextPending = pendingProviders.filter(

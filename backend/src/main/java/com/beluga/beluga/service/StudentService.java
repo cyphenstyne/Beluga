@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.Year;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -90,6 +91,11 @@ public class StudentService {
         }
         if (req.employmentStatus() != null && !req.employmentStatus().isBlank()) {
             String empStatus = req.employmentStatus().trim().toUpperCase();
+            if ("EMPLOYED".equals(empStatus) && hasFutureGraduationYear(student)) {
+                throw ApiException.badRequest(
+                        "Students with a future graduation year cannot be marked as EMPLOYED."
+                );
+            }
             student.setEmploymentStatus(empStatus);
             if (!"EMPLOYED".equals(empStatus)) {
                 student.setEmployer(null);
@@ -439,6 +445,17 @@ public class StudentService {
                 .primaryResume(req.isPrimary())
                 .build());
         return toResumeDto(saved);
+    }
+
+    private boolean hasFutureGraduationYear(Student student) {
+        int currentYear = Year.now().getValue();
+        return student.getEducations().stream().anyMatch(edu -> {
+            try {
+                return Integer.parseInt(edu.getEndYear().trim()) > currentYear;
+            } catch (Exception e) {
+                return false;
+            }
+        });
     }
 
     private StudentDtos.StudentProjectDto toProjectDto(StudentProject p) {

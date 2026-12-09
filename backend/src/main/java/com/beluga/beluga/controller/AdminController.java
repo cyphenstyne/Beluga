@@ -31,6 +31,9 @@ public class AdminController {
         if ("KICKED".equalsIgnoreCase(status)) {
             return ResponseEntity.ok(adminService.listKickedProviders());
         }
+        if ("ACTIVE".equalsIgnoreCase(status)) {
+            return ResponseEntity.ok(adminService.listActiveProviders());
+        }
         return ResponseEntity.ok(adminService.listPendingProviders());
     }
 
@@ -68,7 +71,10 @@ public class AdminController {
     }
 
     @GetMapping("/admin/students")
-    public ResponseEntity<List<AdminDtos.KickedStudentDto>> listKickedStudents() {
+    public ResponseEntity<?> listAdminStudents(@RequestParam(defaultValue = "KICKED") String status) {
+        if ("ACTIVE".equalsIgnoreCase(status)) {
+            return ResponseEntity.ok(adminService.listActiveStudents());
+        }
         return ResponseEntity.ok(adminService.listKickedStudents());
     }
 

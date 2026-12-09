@@ -36,6 +36,10 @@ import {
   loadStudentProfile,
 } from '@/features/student/student-store'
 import {
+  getStoredAuthUser,
+  subscribeAuthChange,
+} from '@/lib/backend-sync'
+import {
   ROLE_META,
   ROLE_NAV_ITEMS,
   getRoleFromPathname,
@@ -77,26 +81,50 @@ export function AppSidebar({
   const [providerName, setProviderName] = React.useState(
     () => loadProviderProfile().name,
   )
+  const [authUser, setAuthUser] = React.useState(() => getStoredAuthUser())
 
   React.useEffect(() => {
     const syncNames = () => {
       setStudentName(loadStudentProfile().name)
       setProviderName(loadProviderProfile().name)
+      setAuthUser(getStoredAuthUser())
     }
+    const unsubAuth = subscribeAuthChange(syncNames)
     window.addEventListener(STUDENT_STORE_UPDATED_EVENT, syncNames)
     window.addEventListener(PROVIDER_STORE_UPDATED_EVENT, syncNames)
     return () => {
+      unsubAuth()
       window.removeEventListener(STUDENT_STORE_UPDATED_EVENT, syncNames)
       window.removeEventListener(PROVIDER_STORE_UPDATED_EVENT, syncNames)
     }
   }, [])
 
+  const resolvedUsername = authUser?.username
+    ? `@${authUser.username}`
+    : activeRole === 'student'
+      ? '@student'
+      : activeRole === 'provider'
+        ? '@provider'
+        : '@admin'
+
   const activeAccount =
     activeRole === 'student'
-      ? { name: studentName, username: '@amitendu', avatar: '' }
+      ? {
+          name: studentName || authUser?.displayName || 'Student',
+          username: resolvedUsername,
+          avatar: '',
+        }
       : activeRole === 'provider'
-        ? { name: providerName, username: '@apexcloud', avatar: '' }
-        : STATIC_ADMIN_ACCOUNT
+        ? {
+            name: providerName || authUser?.displayName || 'Course Provider',
+            username: resolvedUsername,
+            avatar: '',
+          }
+        : {
+            name: authUser?.displayName || STATIC_ADMIN_ACCOUNT.name,
+            username: resolvedUsername,
+            avatar: '',
+          }
 
   const navItems = ROLE_NAV_ITEMS[activeRole].map((item) => ({
     title: item.title,
