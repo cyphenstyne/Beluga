@@ -8,25 +8,17 @@ import com.beluga.beluga.domain.entity.User;
 import com.beluga.beluga.domain.enums.AccountStatus;
 import com.beluga.beluga.domain.enums.ApprovalStatus;
 import com.beluga.beluga.domain.enums.CourseStatus;
-import com.beluga.beluga.domain.enums.EnrollmentStatus;
 import com.beluga.beluga.dto.AdminDtos;
-import com.beluga.beluga.dto.CommonDtos;
 import com.beluga.beluga.dto.ProviderDtos;
-import com.beluga.beluga.dto.StudentDtos;
 import com.beluga.beluga.exception.ApiException;
 import com.beluga.beluga.repository.CourseProviderRepository;
 import com.beluga.beluga.repository.CourseRepository;
-import com.beluga.beluga.repository.CourseReviewRepository;
-import com.beluga.beluga.repository.EnrollmentRepository;
 import com.beluga.beluga.repository.PlatformKickRepository;
 import com.beluga.beluga.repository.RefreshTokenRepository;
 import com.beluga.beluga.repository.StudentRepository;
 import com.beluga.beluga.repository.UserRepository;
 import com.beluga.beluga.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,10 +34,10 @@ public class AdminService {
     private final StudentRepository studentRepository;
     private final CourseProviderRepository providerRepository;
     private final CourseRepository courseRepository;
-    private final EnrollmentRepository enrollmentRepository;
-    private final CourseReviewRepository reviewRepository;
     private final PlatformKickRepository platformKickRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final CatalogQueryService catalogQueryService;
+    private final StudentDirectoryService studentDirectoryService;
     private final DtoMapper mapper;
 
     @Transactional(readOnly = true)
@@ -53,7 +45,7 @@ public class AdminService {
         currentUserService.requireAdmin();
         return providerRepository.findByUserStatus(AccountStatus.ACTIVE).stream()
                 .filter(p -> p.getApprovalStatus() == ApprovalStatus.APPROVED)
-                .map(p -> getProviderSnapshot(p.getUserId()))
+                .map(p -> catalogQueryService.getProviderSnapshot(p.getUserId()))
                 .toList();
     }
 
@@ -61,7 +53,7 @@ public class AdminService {
     public List<AdminDtos.AdminStudentDetailDto> listActiveStudents() {
         currentUserService.requireAdmin();
         return studentRepository.findByUserStatus(AccountStatus.ACTIVE).stream()
-                .map(s -> getStudentDetail(s.getUserId()))
+                .map(studentDirectoryService::toAdminStudentDetail)
                 .toList();
     }
 
@@ -246,87 +238,5 @@ public class AdminService {
                     kick.setRestoredByAdminId(admin.getId());
                     platformKickRepository.save(kick);
                 });
-    }
-
-    @Transactional(readOnly = true)
-    public CommonDtos.PaginatedResponse<StudentDtos.StudentProfileDto> listStudents(String search, int page, int size) {
-        currentUserService.requireAdmin();
-        int safePage = Math.max(0, page - 1);
-        int safeSize = Math.min(Math.max(1, size), 100);
-        Page<StudentDtos.StudentProfileDto> result = studentRepository.searchStudents(
-                null,
-                search != null && !search.isBlank() ? search.trim() : null,
-                PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"))
-        ).map(mapper::toStudentProfileDto);
-        return CommonDtos.PaginatedResponse.from(result);
-    }
-
-    @Transactional(readOnly = true)
-    public AdminDtos.AdminStudentDetailDto getStudentDetail(Long studentId) {
-        User requester = currentUserService.requireAuthenticatedUser();
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> ApiException.notFound("Student not found."));
-        switch (requester.getRole()) {
-            case ADMIN -> {}
-            case COURSE_PROVIDER -> {
-                boolean enrolledInProviderCourse = enrollmentRepository
-                        .existsByStudentUserIdAndCourseProviderUserId(studentId, requester.getId());
-                if (!enrolledInProviderCourse) {
-                    throw ApiException.forbidden("FORBIDDEN_STUDENT", "You can only view students enrolled in your courses.");
-                }
-            }
-            case STUDENT -> {
-                if (!requester.getId().equals(studentId)) {
-                    throw ApiException.forbidden("FORBIDDEN_STUDENT", "You can only view your own profile.");
-                }
-            }
-        }
-        List<StudentDtos.StudentEnrollmentDto> enrollments = enrollmentRepository.findByStudentUserId(studentId).stream()
-                .map(mapper::toEnrollmentDto)
-                .toList();
-        return new AdminDtos.AdminStudentDetailDto(
-                mapper.toStudentProfileDto(student),
-                student.getCreatedAt(),
-                student.getUpdatedAt(),
-                enrollments
-        );
-    }
-
-    @Transactional(readOnly = true)
-    public List<StudentDtos.StudentEnrollmentDto> getStudentEnrollments(Long studentId, EnrollmentStatus status) {
-        currentUserService.requireAdmin();
-        return (status == null
-                ? enrollmentRepository.findByStudentUserId(studentId)
-                : enrollmentRepository.findByStudentUserIdAndStatus(studentId, status))
-                .stream()
-                .map(mapper::toEnrollmentDto)
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public AdminDtos.AdminProviderSnapshotDto getProviderSnapshot(Long providerId) {
-        CourseProvider p = providerRepository.findById(providerId)
-                .orElseThrow(() -> ApiException.notFound("Provider not found."));
-        List<Course> courses = courseRepository.findByProviderUserId(providerId);
-        long running = courses.stream().filter(c -> c.getStatus() == CourseStatus.AVAILABLE).count();
-        long discontinued = courses.stream().filter(c -> c.getStatus() == CourseStatus.DISCONTINUED).count();
-        long enlisted = courses.stream().mapToLong(c -> enrollmentRepository.countByCourseId(c.getId())).sum();
-        double avgRating = reviewRepository.averageRatingForProvider(providerId);
-        return new AdminDtos.AdminProviderSnapshotDto(
-                mapper.toProviderProfileDto(p),
-                running,
-                discontinued,
-                Math.round(avgRating * 10.0) / 10.0,
-                enlisted,
-                p.getCreatedAt()
-        );
-    }
-
-    @Transactional(readOnly = true)
-    public List<ProviderDtos.CourseDto> getProviderCourses(Long providerId, CourseStatus status) {
-        List<Course> courses = status == null
-                ? courseRepository.findByProviderUserId(providerId)
-                : courseRepository.findByProviderUserIdAndStatus(providerId, status);
-        return courses.stream().map(mapper::toCourseDto).toList();
     }
 }

@@ -227,10 +227,6 @@ export function validateStudentProfile(
     }
   }
 
-  if (normalized.educations.length === 0) {
-    errors.educations = 'Add at least one education record.'
-  }
-
   const primaryDigits = digitsOnly(normalized.primaryPhone)
   if (primaryDigits.length < 10 || primaryDigits.length > 15) {
     errors.primaryPhone = 'Primary phone must include 10 to 15 digits.'
@@ -259,7 +255,12 @@ export function validateStudentProfile(
       'Students with a future graduation year cannot be marked as Employed.'
   }
 
-  if (normalized.currentRole.length < 2) {
+  const requiresCurrentRole =
+    normalized.employmentStatus === 'Employed' ||
+    normalized.employmentStatus === 'Freelance / Self-Employed' ||
+    normalized.employmentStatus.toUpperCase() === 'EMPLOYED'
+
+  if (requiresCurrentRole && normalized.currentRole.length < 2) {
     errors.currentRole = 'Current or target role must be at least 2 characters.'
   }
 

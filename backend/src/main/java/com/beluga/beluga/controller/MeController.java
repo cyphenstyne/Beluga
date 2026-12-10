@@ -8,8 +8,11 @@ import com.beluga.beluga.dto.ProviderDtos;
 import com.beluga.beluga.dto.StudentDtos;
 import com.beluga.beluga.exception.ApiException;
 import com.beluga.beluga.security.CurrentUserService;
+import com.beluga.beluga.service.EnrollmentService;
 import com.beluga.beluga.service.ProviderService;
-import com.beluga.beluga.service.StudentService;
+import com.beluga.beluga.service.SkillService;
+import com.beluga.beluga.service.StudentPortfolioService;
+import com.beluga.beluga.service.StudentProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,14 +35,17 @@ import java.util.List;
 public class MeController {
 
     private final CurrentUserService currentUserService;
-    private final StudentService studentService;
+    private final StudentProfileService studentProfileService;
+    private final EnrollmentService enrollmentService;
+    private final StudentPortfolioService studentPortfolioService;
+    private final SkillService skillService;
     private final ProviderService providerService;
 
     @GetMapping("/profile")
     public ResponseEntity<?> getMyProfile() {
         User user = currentUserService.requireAuthenticatedUser();
         if (user.getRole() == UserRole.STUDENT) {
-            return ResponseEntity.ok(studentService.getMyProfile());
+            return ResponseEntity.ok(studentProfileService.getMyProfile());
         }
         if (user.getRole() == UserRole.COURSE_PROVIDER) {
             return ResponseEntity.ok(providerService.getMyProfile());
@@ -51,7 +57,7 @@ public class MeController {
     public ResponseEntity<StudentDtos.StudentProfileDto> updateStudentProfile(
             @Valid @RequestBody StudentDtos.UpdateStudentProfileRequest request
     ) {
-        return ResponseEntity.ok(studentService.updateMyProfile(request));
+        return ResponseEntity.ok(studentProfileService.updateMyProfile(request));
     }
 
     @PatchMapping("/provider-profile")
@@ -65,7 +71,7 @@ public class MeController {
     public ResponseEntity<List<StudentDtos.StudentEnrollmentDto>> listMyEnrollments(
             @RequestParam(required = false) EnrollmentStatus status
     ) {
-        return ResponseEntity.ok(studentService.listMyEnrollments(status));
+        return ResponseEntity.ok(enrollmentService.listMyEnrollments(status));
     }
 
     @PatchMapping("/enrollments/{enrollmentId}/progress")
@@ -73,12 +79,12 @@ public class MeController {
             @PathVariable Long enrollmentId,
             @Valid @RequestBody StudentDtos.ProgressUpdateRequest request
     ) {
-        return ResponseEntity.ok(studentService.updateProgress(enrollmentId, request));
+        return ResponseEntity.ok(enrollmentService.updateProgress(enrollmentId, request));
     }
 
     @PostMapping("/enrollments/{enrollmentId}/revise")
     public ResponseEntity<StudentDtos.StudentEnrollmentDto> reviseEnrollment(@PathVariable Long enrollmentId) {
-        return ResponseEntity.ok(studentService.reviseEnrollment(enrollmentId));
+        return ResponseEntity.ok(enrollmentService.reviseEnrollment(enrollmentId));
     }
 
     @PostMapping("/enrollments/{enrollmentId}/rejoin-requests")
@@ -86,12 +92,12 @@ public class MeController {
             @PathVariable Long enrollmentId,
             @RequestBody(required = false) StudentDtos.RejoinRequestPayload payload
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(studentService.requestRejoin(enrollmentId, payload));
+        return ResponseEntity.status(HttpStatus.CREATED).body(enrollmentService.requestRejoin(enrollmentId, payload));
     }
 
     @GetMapping("/enrollments/{enrollmentId}/alternatives")
     public ResponseEntity<List<StudentDtos.AlternativeCourseOfferDto>> listAlternatives(@PathVariable Long enrollmentId) {
-        return ResponseEntity.ok(studentService.listAlternativeCourses(enrollmentId));
+        return ResponseEntity.ok(enrollmentService.listAlternativeCourses(enrollmentId));
     }
 
     @PostMapping("/enrollments/{enrollmentId}/claim-alternative")
@@ -100,86 +106,85 @@ public class MeController {
             @Valid @RequestBody StudentDtos.ClaimAlternativeRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(studentService.claimAlternative(enrollmentId, request.replacementCourseId()));
+                .body(enrollmentService.claimAlternative(enrollmentId, request.replacementCourseId()));
     }
 
     @GetMapping("/coupons")
     public ResponseEntity<List<StudentDtos.StudentCouponDto>> listMyCoupons() {
-        return ResponseEntity.ok(studentService.listMyCoupons());
+        return ResponseEntity.ok(enrollmentService.listMyCoupons());
     }
 
     @PostMapping("/certificates/redeem-coupon")
     public ResponseEntity<StudentDtos.StudentCouponDto> redeemCoupon(
             @Valid @RequestBody StudentDtos.RedeemCouponRequest request
     ) {
-        return ResponseEntity.ok(studentService.redeemCoupon(request));
+        return ResponseEntity.ok(enrollmentService.redeemCoupon(request));
     }
 
     @GetMapping("/roles")
     public ResponseEntity<List<CommonDtos.CareerRoleDto>> listTargetRoles() {
-        return ResponseEntity.ok(studentService.listTargetRoles());
+        return ResponseEntity.ok(skillService.listTargetRoles());
     }
 
     @PostMapping("/roles")
     public ResponseEntity<List<CommonDtos.CareerRoleDto>> addTargetRole(
             @Valid @RequestBody StudentDtos.AddTargetRoleRequest request
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(studentService.addTargetRole(request.roleId()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(skillService.addTargetRole(request.roleId()));
     }
 
     @DeleteMapping("/roles/{roleId}")
     public ResponseEntity<Void> removeTargetRole(@PathVariable Long roleId) {
-        studentService.removeTargetRole(roleId);
+        skillService.removeTargetRole(roleId);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/skills/summary")
     public ResponseEntity<StudentDtos.SkillSummaryDto> skillSummary() {
-        return ResponseEntity.ok(studentService.getSkillSummary());
+        return ResponseEntity.ok(skillService.getSkillSummary());
     }
 
     @GetMapping("/courses/recommendations")
     public ResponseEntity<List<ProviderDtos.CourseDto>> recommendCourses() {
-        return ResponseEntity.ok(studentService.recommendCourses());
+        return ResponseEntity.ok(skillService.recommendCourses());
     }
 
     @GetMapping("/certificates")
     public ResponseEntity<List<StudentDtos.StudentCertificateDto>> listCertificates() {
-        return ResponseEntity.ok(studentService.listMyCertificates());
+        return ResponseEntity.ok(studentPortfolioService.listMyCertificates());
     }
 
     @PostMapping("/certificates")
     public ResponseEntity<StudentDtos.StudentCertificateDto> addExternalCertificate(
             @Valid @RequestBody StudentDtos.CreateExternalCertificateRequest request
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(studentService.addExternalCertificate(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(studentPortfolioService.addExternalCertificate(request));
     }
 
     @GetMapping("/projects")
     public ResponseEntity<List<StudentDtos.StudentProjectDto>> listProjects() {
-        return ResponseEntity.ok(studentService.listMyProjects());
+        return ResponseEntity.ok(studentPortfolioService.listMyProjects());
     }
 
     @PostMapping("/projects")
     public ResponseEntity<StudentDtos.StudentProjectDto> addProject(
             @Valid @RequestBody StudentDtos.CreateProjectRequest request
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(studentService.addProject(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(studentPortfolioService.addProject(request));
     }
 
     @GetMapping("/resumes")
     public ResponseEntity<List<StudentDtos.StudentResumeDto>> listResumes() {
-        return ResponseEntity.ok(studentService.listMyResumes());
+        return ResponseEntity.ok(studentPortfolioService.listMyResumes());
     }
 
     @PostMapping("/resumes")
     public ResponseEntity<StudentDtos.StudentResumeDto> addResume(
             @Valid @RequestBody StudentDtos.CreateResumeRequest request
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(studentService.addResume(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(studentPortfolioService.addResume(request));
     }
 
-    // Provider-specific /me endpoints
     @GetMapping("/courses")
     public ResponseEntity<List<ProviderDtos.CourseDto>> listProviderCourses() {
         return ResponseEntity.ok(providerService.listMyCourses());

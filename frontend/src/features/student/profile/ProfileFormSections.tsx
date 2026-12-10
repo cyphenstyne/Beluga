@@ -4,36 +4,21 @@ import {
   RiAddLine,
   RiAlertLine,
   RiAwardLine,
-  RiBriefcaseLine,
-  RiCalendarLine,
   RiCheckLine,
   RiCloseLine,
   RiDeleteBinLine,
   RiExternalLinkLine,
   RiFileCopyLine,
-  RiGraduationCapLine,
-  RiMapPinLine,
   RiPencilLine,
-  RiPhoneLine,
   RiRestartLine,
   RiSaveLine,
-  RiUserLine,
 } from '@remixicon/react'
 import { toast } from 'sonner'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
 import { DatePicker } from '@/components/shared/DatePicker'
-import { MobilePageTabs } from '@/components/shared/MobilePageTabs'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Field,
@@ -54,14 +39,12 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { EducationFormDialog } from '@/features/student/profile/EducationFormDialog'
 import {
   EMPLOYMENT_STATUS_OPTIONS,
   QUALIFICATION_LABELS,
   calculateAge,
   getCategoryErrorCounts,
-  resolveProfileCategory,
   type ProfileCategory,
   type ProfileFieldErrorKey,
   type StudentProfileErrors,
@@ -144,7 +127,6 @@ function AddressFieldsGroup({
             id={`student-${idPrefix}-city`}
             value={address.city}
             onChange={(event) => onChange('city', event.target.value)}
-            placeholder="City"
             aria-invalid={Boolean(errors.city)}
             disabled={disabled}
             required={isRequired}
@@ -160,23 +142,19 @@ function AddressFieldsGroup({
             id={`student-${idPrefix}-district`}
             value={address.district}
             onChange={(event) => onChange('district', event.target.value)}
-            placeholder="District"
             aria-invalid={Boolean(errors.district)}
             disabled={disabled}
             required={isRequired}
           />
           <FieldError>{errors.district}</FieldError>
         </Field>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field data-invalid={Boolean(errors.state)}>
           <FieldLabel htmlFor={`student-${idPrefix}-state`}>State</FieldLabel>
           <Input
             id={`student-${idPrefix}-state`}
             value={address.state}
             onChange={(event) => onChange('state', event.target.value)}
-            placeholder="State"
             aria-invalid={Boolean(errors.state)}
             disabled={disabled}
             required={isRequired}
@@ -190,11 +168,8 @@ function AddressFieldsGroup({
           </FieldLabel>
           <Input
             id={`student-${idPrefix}-pincode`}
-            inputMode="numeric"
-            maxLength={6}
             value={address.pincode}
             onChange={(event) => onChange('pincode', event.target.value)}
-            placeholder="560034"
             aria-invalid={Boolean(errors.pincode)}
             disabled={disabled}
             required={isRequired}
@@ -246,8 +221,6 @@ export function ProfileFormSections({
   profile,
   certificates,
   errors,
-  activeTab,
-  onTabChange,
   isDirty,
   errorAlertVisible,
   onDismissErrorAlert,
@@ -279,6 +252,9 @@ export function ProfileFormSections({
   const categoryErrors = getCategoryErrorCounts(errors)
   useHeaderTabCounts(ROUTES.student.profile, categoryErrors)
   const age = calculateAge(profile.dateOfBirth)
+  const externalCertificates = certificates.filter(
+    (c) => c.source === 'EXTERNAL',
+  )
 
   const handleCopyStudentId = async () => {
     try {
@@ -310,7 +286,7 @@ export function ProfileFormSections({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-1 flex-col gap-4"
+      className="flex flex-1 flex-col gap-6 pb-8"
       noValidate
     >
       <AnimatePresence initial={false}>
@@ -327,737 +303,531 @@ export function ProfileFormSections({
               closeLabel="Close profile validation alert"
             >
               <RiAlertLine />
-              <AlertTitle>Please fix {errorMessages.length} profile fields</AlertTitle>
-              <AlertDescription className="flex flex-col gap-2.5">
-                <span>{errorMessages.join(' ')}</span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <ActionTooltip label="Copy validation issues">
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={handleCopyErrors}
-                    >
-                      {copiedErrors ? <RiCheckLine /> : <RiFileCopyLine />}
-                      {copiedErrors ? 'Copied' : 'Copy'}
-                    </Button>
-                  </ActionTooltip>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={onDismissErrorAlert}
-                  >
-                    OK
-                  </Button>
-                </div>
+              <AlertTitle>
+                Please fix {errorMessages.length} profile{' '}
+                {errorMessages.length === 1 ? 'field' : 'fields'}
+              </AlertTitle>
+              <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <span>{errorMessages.join(' | ')}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={handleCopyErrors}
+                  className="shrink-0"
+                >
+                  {copiedErrors ? <RiCheckLine /> : <RiFileCopyLine />}
+                  {copiedErrors ? 'Copied' : 'Copy'}
+                </Button>
               </AlertDescription>
             </Alert>
           </motion.div>
         ) : null}
       </AnimatePresence>
 
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => {
-          if (typeof value === 'string') {
-            onTabChange(resolveProfileCategory(value))
-          }
-        }}
-        className="flex flex-col gap-4"
-      >
-        <MobilePageTabs
-          pathname={ROUTES.student.profile}
-          counts={categoryErrors}
-          tone="issue"
-          ariaLabel="Profile sections"
-        />
+      {/* Section 1: Personal Information */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="flex flex-col space-y-1.5">
+          <h3 className="text-base font-semibold">Personal Information</h3>
+          <p className="text-sm text-muted-foreground">
+            Your identity, date of birth, and phone numbers.
+          </p>
+          <div className="pt-2">
+            <div className="inline-flex items-center gap-1.5 rounded-md border bg-muted/40 px-2.5 py-1 text-xs font-mono text-muted-foreground">
+              <span className="truncate max-w-[190px]">{profile.id}</span>
+              <ActionTooltip label="Copy Student ID">
+                <button
+                  type="button"
+                  onClick={handleCopyStudentId}
+                  className="text-foreground hover:text-primary"
+                >
+                  {copiedId ? (
+                    <RiCheckLine className="size-3.5" />
+                  ) : (
+                    <RiFileCopyLine className="size-3.5" />
+                  )}
+                </button>
+              </ActionTooltip>
+            </div>
+          </div>
+        </div>
 
-        <TabsContent value="personal">
-          <motion.div
-            key="tab-personal"
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={FAST_TRANSITION}
-          >
-            <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <RiUserLine className="size-4 text-primary" />
-                Personal Details
-              </CardTitle>
-              <CardDescription>
-                Server-issued Student ID, full name, and birth date.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="student-id">Student ID</FieldLabel>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id="student-id"
-                      value={profile.id}
-                      disabled
-                      readOnly
-                      className="font-mono"
-                    />
-                    <ActionTooltip label="Copy Student ID">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={handleCopyStudentId}
-                      >
-                        {copiedId ? <RiCheckLine /> : <RiFileCopyLine />}
-                        {copiedId ? 'Copied' : 'Copy'}
-                      </Button>
-                    </ActionTooltip>
-                  </div>
-                  <FieldDescription>
-                    Assigned by the backend and locked against client edits.
-                  </FieldDescription>
-                </Field>
+        <div className="lg:col-span-2">
+          <FieldGroup>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field data-invalid={Boolean(errors.name)}>
+                <FieldLabel htmlFor="student-full-name">Full Name</FieldLabel>
+                <Input
+                  id="student-full-name"
+                  value={profile.name}
+                  onChange={(event) =>
+                    onUpdateField('name', event.target.value, 'name')
+                  }
+                  placeholder="Enter your full name"
+                  aria-invalid={Boolean(errors.name)}
+                  required
+                />
+                <FieldError>{errors.name}</FieldError>
+              </Field>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field data-invalid={Boolean(errors.name)}>
-                    <FieldLabel htmlFor="student-name">Full Name</FieldLabel>
-                    <Input
-                      id="student-name"
-                      value={profile.name}
-                      onChange={(event) =>
-                        onUpdateField('name', event.target.value, 'name')
-                      }
-                      placeholder="Enter your full name"
-                      aria-invalid={Boolean(errors.name)}
-                      required
-                    />
-                    <FieldError>{errors.name}</FieldError>
-                  </Field>
+              <Field data-invalid={Boolean(errors.dateOfBirth)}>
+                <FieldLabel htmlFor="student-dob">
+                  Date of Birth{' '}
+                  {age !== null ? (
+                    <span className="font-normal text-muted-foreground">
+                      ({age} yrs)
+                    </span>
+                  ) : null}
+                </FieldLabel>
+                <DatePicker
+                  id="student-dob"
+                  value={profile.dateOfBirth}
+                  onChange={(nextValue) =>
+                    onUpdateField('dateOfBirth', nextValue, 'dateOfBirth')
+                  }
+                  disableFuture
+                />
+                <FieldError>{errors.dateOfBirth}</FieldError>
+              </Field>
 
-                  <Field data-invalid={Boolean(errors.dateOfBirth)}>
-                    <div className="flex items-center justify-between gap-2">
-                      <FieldLabel htmlFor="student-dob">
-                        <RiCalendarLine className="size-3.5" />
-                        Date of Birth
-                      </FieldLabel>
-                      {age !== null ? (
-                        <span className="text-xs text-muted-foreground">
-                          {age} yrs
-                        </span>
-                      ) : null}
-                    </div>
-                    <DatePicker
-                      id="student-dob"
-                      value={profile.dateOfBirth}
-                      onChange={(nextDate) =>
-                        onUpdateField('dateOfBirth', nextDate, 'dateOfBirth')
-                      }
-                      placeholder="Select date of birth"
-                      disableFuture
-                      ariaInvalid={Boolean(errors.dateOfBirth)}
-                    />
-                    <FieldError>{errors.dateOfBirth}</FieldError>
-                  </Field>
-                </div>
-              </FieldGroup>
-            </CardContent>
-            </Card>
-          </motion.div>
-        </TabsContent>
+              <Field data-invalid={Boolean(errors.primaryPhone)}>
+                <FieldLabel htmlFor="student-primary-phone">
+                  Primary Phone
+                </FieldLabel>
+                <Input
+                  id="student-primary-phone"
+                  type="tel"
+                  value={profile.primaryPhone}
+                  onChange={(event) =>
+                    onUpdateField(
+                      'primaryPhone',
+                      event.target.value,
+                      'primaryPhone',
+                    )
+                  }
+                  placeholder="+91-9876543210"
+                  aria-invalid={Boolean(errors.primaryPhone)}
+                  required
+                />
+                <FieldError>{errors.primaryPhone}</FieldError>
+              </Field>
 
-        <TabsContent value="education">
-          <motion.div
-            key="tab-education"
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={FAST_TRANSITION}
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <RiGraduationCapLine className="size-4 text-primary" />
-                  Education
-                </CardTitle>
-                <CardDescription>
-                  Add degrees, schools, and academic details. Save profile
-                  changes below to commit edits.
-                </CardDescription>
-                <CardAction>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => {
-                      setEditingEducation(null)
-                      setEducationDialogOpen(true)
-                    }}
-                  >
-                    <RiAddLine />
-                    Add Education
-                  </Button>
-                </CardAction>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                {profile.educations.length === 0 ? (
-                  <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-dashed p-4 sm:flex-row sm:items-center">
-                    <p className="text-xs text-muted-foreground">
-                      No education entries added yet. Add your latest degree or
-                      school qualification.
-                    </p>
+              <Field data-invalid={Boolean(errors.secondaryPhone)}>
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel htmlFor="student-secondary-phone">
+                    Secondary Phone (Optional)
+                  </FieldLabel>
+                  {profile.secondaryPhone ? (
                     <Button
                       type="button"
+                      variant="ghost"
                       size="xs"
-                      onClick={() => {
-                        setEditingEducation(null)
-                        setEducationDialogOpen(true)
-                      }}
+                      onClick={() =>
+                        onUpdateField('secondaryPhone', null, 'secondaryPhone')
+                      }
+                      className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground"
                     >
-                      <RiAddLine />
-                      Add Education
+                      <RiCloseLine className="size-3.5" />
+                      Clear
                     </Button>
-                  </div>
-                ) : (
-                  profile.educations.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="flex items-start justify-between gap-3 rounded-lg border p-3.5"
-                    >
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <div className="font-medium">{entry.institution}</div>
-                        <div className="text-xs text-foreground">
-                          {QUALIFICATION_LABELS[entry.qualification]} ·{' '}
-                          {entry.fieldOfStudy}
-                        </div>
-                        <div className="text-xs text-muted-foreground tabular-nums">
-                          {entry.startYear} - {entry.endYear}
-                          {entry.gradeOrPercentage
-                            ? ` · Grade: ${entry.gradeOrPercentage}`
-                            : ''}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <ActionTooltip label={`Edit ${entry.institution}`}>
-                          <Button
-                            type="button"
-                            size="icon-xs"
-                            variant="ghost"
-                            aria-label={`Edit ${entry.institution}`}
-                            onClick={() => {
-                              setEditingEducation(entry)
-                              setEducationDialogOpen(true)
-                            }}
-                          >
-                            <RiPencilLine className="text-muted-foreground" />
-                          </Button>
-                        </ActionTooltip>
-                        <ActionTooltip label={`Remove ${entry.institution}`}>
-                          <Button
-                            type="button"
-                            size="icon-xs"
-                            variant="ghost"
-                            aria-label={`Remove ${entry.institution}`}
-                            onClick={() => onRemoveEducationEntry(entry.id)}
-                          >
-                            <RiDeleteBinLine className="text-muted-foreground" />
-                          </Button>
-                        </ActionTooltip>
-                      </div>
-                    </div>
-                  ))
-                )}
-                {errors.educations ? (
-                  <FieldError>{errors.educations}</FieldError>
-                ) : null}
-              </CardContent>
-            </Card>
-          </motion.div>
-        </TabsContent>
+                  ) : null}
+                </div>
+                <Input
+                  id="student-secondary-phone"
+                  type="tel"
+                  value={profile.secondaryPhone ?? ''}
+                  onChange={(event) =>
+                    onUpdateField(
+                      'secondaryPhone',
+                      event.target.value || null,
+                      'secondaryPhone',
+                    )
+                  }
+                  placeholder="Optional backup number"
+                  aria-invalid={Boolean(errors.secondaryPhone)}
+                />
+                <FieldError>{errors.secondaryPhone}</FieldError>
+              </Field>
+            </div>
+          </FieldGroup>
+        </div>
+      </div>
 
-        <TabsContent value="certifications">
-          <motion.div
-            key="tab-certifications"
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={FAST_TRANSITION}
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <RiAwardLine className="size-4 text-primary" />
-                  Licenses &amp; Certifications
-                </CardTitle>
-                <CardDescription>
-                  Manage external credentials and view Beluga course
-                  certificates synced with Dashboard.
-                </CardDescription>
-                <CardAction>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => {
-                      setEditingCert(null)
-                      setCertDialogOpen(true)
-                    }}
+      <Separator />
+
+      {/* Section 2: Education & Certifications */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="flex flex-col space-y-1.5">
+          <h3 className="text-base font-semibold">
+            Education & Certifications
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Manage your academic history and external credentials.
+          </p>
+        </div>
+
+        <div className="space-y-6 lg:col-span-2">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-sm font-medium">Education History</Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setEditingEducation(null)
+                  setEducationDialogOpen(true)
+                }}
+              >
+                <RiAddLine />
+                Add Education
+              </Button>
+            </div>
+
+            {profile.educations.length === 0 ? (
+              <div className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+                No education records added yet.
+              </div>
+            ) : (
+              <div className="divide-y rounded-lg border">
+                {profile.educations.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <RiAddLine />
-                    Add Certification
-                  </Button>
-                </CardAction>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                {certificates.length === 0 ? (
-                  <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-dashed p-4 sm:flex-row sm:items-center">
-                    <p className="text-xs text-muted-foreground">
-                      No certifications added yet. Add an external license or
-                      complete a course.
-                    </p>
-                    <Button
-                      type="button"
-                      size="xs"
-                      onClick={() => {
-                        setEditingCert(null)
-                        setCertDialogOpen(true)
-                      }}
-                    >
-                      <RiAddLine />
-                      Add Certification
-                    </Button>
-                  </div>
-                ) : (
-                  certificates.map((cert) => (
-                    <div
-                      key={cert.id}
-                      className="flex items-start justify-between gap-3 rounded-lg border p-3.5"
-                    >
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <div className="font-medium">{cert.title}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {cert.issuer} ·{' '}
-                          {cert.source === 'COURSE'
-                            ? 'Verified Beluga Course'
-                            : 'External Credential'}{' '}
-                          · Issued {cert.issuedAt}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <ActionTooltip label={`Open credential for ${cert.title}`}>
-                          <a
-                            href={cert.credentialUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`Open ${cert.title}`}
-                            className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                          >
-                            <RiExternalLinkLine className="size-3.5" />
-                          </a>
-                        </ActionTooltip>
-                        {cert.source === 'EXTERNAL' ? (
-                          <>
-                            <ActionTooltip label={`Edit ${cert.title}`}>
-                              <Button
-                                type="button"
-                                size="icon-xs"
-                                variant="ghost"
-                                aria-label={`Edit ${cert.title}`}
-                                onClick={() => {
-                                  setEditingCert(cert)
-                                  setCertDialogOpen(true)
-                                }}
-                              >
-                                <RiPencilLine className="text-muted-foreground" />
-                              </Button>
-                            </ActionTooltip>
-                            <ActionTooltip label={`Remove ${cert.title}`}>
-                              <Button
-                                type="button"
-                                size="icon-xs"
-                                variant="ghost"
-                                aria-label={`Remove ${cert.title}`}
-                                onClick={() => onRemoveCertificate(cert.id)}
-                              >
-                                <RiDeleteBinLine className="text-muted-foreground" />
-                              </Button>
-                            </ActionTooltip>
-                          </>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-          </motion.div>
-        </TabsContent>
-
-        <TabsContent value="contact">
-          <motion.div
-            key="tab-contact"
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={FAST_TRANSITION}
-          >
-            <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <RiPhoneLine className="size-4 text-primary" />
-                Phone Numbers
-              </CardTitle>
-              <CardDescription>
-                Primary contact number and an optional backup phone number.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FieldGroup>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field data-invalid={Boolean(errors.primaryPhone)}>
-                    <FieldLabel htmlFor="student-primary-phone">
-                      Primary Phone
-                    </FieldLabel>
-                    <Input
-                      id="student-primary-phone"
-                      type="tel"
-                      value={profile.primaryPhone}
-                      onChange={(event) =>
-                        onUpdateField(
-                          'primaryPhone',
-                          event.target.value,
-                          'primaryPhone',
-                        )
-                      }
-                      placeholder="+91 98765 43210"
-                      aria-invalid={Boolean(errors.primaryPhone)}
-                      required
-                    />
-                    <FieldError>{errors.primaryPhone}</FieldError>
-                  </Field>
-
-                  <Field data-invalid={Boolean(errors.secondaryPhone)}>
-                    <div className="flex items-center justify-between gap-2">
-                      <FieldLabel htmlFor="student-secondary-phone">
-                        Secondary Phone (Optional)
-                      </FieldLabel>
-                      {profile.secondaryPhone ? (
-                        <ActionTooltip label="Clear secondary phone">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            onClick={() =>
-                              onUpdateField(
-                                'secondaryPhone',
-                                null,
-                                'secondaryPhone',
-                              )
-                            }
-                            className="h-auto gap-0.5 px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
-                          >
-                            <RiCloseLine className="size-3.5" />
-                            Clear
-                          </Button>
-                        </ActionTooltip>
-                      ) : null}
-                    </div>
-                    <Input
-                      id="student-secondary-phone"
-                      type="tel"
-                      value={profile.secondaryPhone ?? ''}
-                      onChange={(event) =>
-                        onUpdateField(
-                          'secondaryPhone',
-                          event.target.value || null,
-                          'secondaryPhone',
-                        )
-                      }
-                      placeholder="Optional alternate phone"
-                      aria-invalid={Boolean(errors.secondaryPhone)}
-                    />
-                    <FieldDescription>
-                      Stored as null when left blank.
-                    </FieldDescription>
-                    <FieldError>{errors.secondaryPhone}</FieldError>
-                  </Field>
-                </div>
-              </FieldGroup>
-            </CardContent>
-            </Card>
-          </motion.div>
-        </TabsContent>
-
-        <TabsContent value="employment">
-          <motion.div
-            key="tab-employment"
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={FAST_TRANSITION}
-          >
-            <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <RiBriefcaseLine className="size-4 text-primary" />
-                Employment Status
-              </CardTitle>
-              <CardDescription>
-                Current work standing, employer (optional), and active or target
-                role.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FieldGroup>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field data-invalid={Boolean(errors.employmentStatus)}>
-                    <FieldLabel htmlFor="student-employment-status">
-                      Employment Status
-                    </FieldLabel>
-                    <Select
-                      value={profile.employmentStatus}
-                      onValueChange={(value) => {
-                        if (value) {
-                          onUpdateField(
-                            'employmentStatus',
-                            value,
-                            'employmentStatus',
-                          )
-                        }
-                      }}
-                    >
-                      <SelectTrigger
-                        id="student-employment-status"
-                        className="w-full"
-                      >
-                        <SelectValue placeholder="Select employment status">
-                          {(value: string | null) =>
-                            value || 'Select employment status'
-                          }
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectLabel>Current Status</SelectLabel>
-                          {EMPLOYMENT_STATUS_OPTIONS.map((option) => (
-                            <SelectItem key={option} value={option}>
-                              {option}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                    <FieldError>{errors.employmentStatus}</FieldError>
-                  </Field>
-
-                  <Field data-invalid={Boolean(errors.currentRole)}>
-                    <FieldLabel htmlFor="student-current-role">
-                      Current / Target Role
-                    </FieldLabel>
-                    <Input
-                      id="student-current-role"
-                      value={profile.currentRole}
-                      onChange={(event) =>
-                        onUpdateField(
-                          'currentRole',
-                          event.target.value,
-                          'currentRole',
-                        )
-                      }
-                      placeholder="e.g. Backend Developer"
-                      aria-invalid={Boolean(errors.currentRole)}
-                      required
-                    />
-                    <FieldError>{errors.currentRole}</FieldError>
-                  </Field>
-                </div>
-
-                <Field>
-                  <div className="flex items-center justify-between gap-2">
-                    <FieldLabel htmlFor="student-employer">
-                      Employer (Optional)
-                    </FieldLabel>
-                    {profile.employer ? (
-                      <ActionTooltip label="Clear employer name">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => onUpdateField('employer', null)}
-                          className="h-auto gap-0.5 px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
-                        >
-                          <RiCloseLine className="size-3.5" />
-                          Clear
-                        </Button>
-                      </ActionTooltip>
-                    ) : null}
-                  </div>
-                  <Input
-                    id="student-employer"
-                    value={profile.employer ?? ''}
-                    onChange={(event) =>
-                      onUpdateField('employer', event.target.value || null)
-                    }
-                    placeholder="Leave blank if unemployed or studying full-time"
-                  />
-                  <FieldDescription>
-                    Stored as null when left blank.
-                  </FieldDescription>
-                </Field>
-              </FieldGroup>
-            </CardContent>
-            </Card>
-          </motion.div>
-        </TabsContent>
-
-        <TabsContent value="address">
-          <motion.div
-            key="tab-address"
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={FAST_TRANSITION}
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <RiMapPinLine className="size-4 text-primary" />
-                  Addresses
-                </CardTitle>
-                <CardDescription>
-                  Present residential address and permanent home address.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="text-sm font-medium text-foreground">
-                      Present address
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      Where you currently live.
-                    </p>
-                  </div>
-                  <AddressFieldsGroup
-                    idPrefix="present"
-                    address={profile.presentAddress}
-                    errors={pickAddressErrors(errors, 'present')}
-                    onChange={(field, value) =>
-                      onUpdateAddress('present', field, value)
-                    }
-                  />
-                </div>
-
-                <Separator />
-
-                <div className="space-y-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <h3 className="text-sm font-medium text-foreground">
-                        Permanent address
-                      </h3>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {entry.institution}
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        Your permanent home address on record.
+                        {QUALIFICATION_LABELS[entry.qualification]} ·{' '}
+                        {entry.fieldOfStudy} · {entry.startYear} -{' '}
+                        {entry.endYear}
+                        {entry.gradeOrPercentage
+                          ? ` · ${entry.gradeOrPercentage}`
+                          : ''}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        id="same-as-present-address"
-                        checked={profile.sameAsPresentAddress}
-                        onCheckedChange={(checked) =>
-                          onToggleSameAsPresent(Boolean(checked))
-                        }
-                      />
-                      <Label
-                        htmlFor="same-as-present-address"
-                        className="cursor-pointer font-normal text-foreground"
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => {
+                          setEditingEducation(entry)
+                          setEducationDialogOpen(true)
+                        }}
                       >
-                        Same as present address
-                      </Label>
+                        <RiPencilLine className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => onRemoveEducationEntry(entry.id)}
+                      >
+                        <RiDeleteBinLine className="size-3.5" />
+                      </Button>
                     </div>
                   </div>
-                  <AddressFieldsGroup
-                    idPrefix="permanent"
-                    address={
-                      profile.sameAsPresentAddress
-                        ? profile.presentAddress
-                        : profile.permanentAddress
-                    }
-                    errors={pickAddressErrors(errors, 'permanent')}
-                    disabled={profile.sameAsPresentAddress}
-                    onChange={(field, value) =>
-                      onUpdateAddress('permanent', field, value)
-                    }
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </TabsContent>
-      </Tabs>
+                ))}
+              </div>
+            )}
+            <FieldError>{errors.educations}</FieldError>
+          </div>
 
-      <AnimatePresence initial={false}>
-        {isDirty ? (
-          <motion.div
-            key="profile-floating-save-bar"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={FAST_TRANSITION}
-            className="sticky bottom-4 z-10 mt-auto flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/95 px-4 py-3 shadow-lg ring-1 ring-foreground/5 backdrop-blur-xs"
-          >
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span
-                className="size-2 shrink-0 rounded-full bg-primary"
-                aria-hidden="true"
-              />
-              <span>You have unsaved changes across profile tabs.</span>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-sm font-medium">
+                External Certifications
+              </Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setEditingCert(null)
+                  setCertDialogOpen(true)
+                }}
+              >
+                <RiAddLine />
+                Add Certification
+              </Button>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <ActionTooltip label="Discard unsaved profile changes">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onReset}
+
+            {externalCertificates.length === 0 ? (
+              <div className="rounded-lg border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">
+                No external certifications added yet.
+              </div>
+            ) : (
+              <div className="divide-y rounded-lg border">
+                {externalCertificates.map((cert) => (
+                  <div
+                    key={cert.id}
+                    className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <RiAwardLine className="size-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">
+                          {cert.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {cert.issuer} · {cert.issuedAt}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {cert.credentialUrl ? (
+                        <a
+                          href={cert.credentialUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                        >
+                          <RiExternalLinkLine className="size-3.5" />
+                        </a>
+                      ) : null}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => {
+                          setEditingCert(cert)
+                          setCertDialogOpen(true)
+                        }}
+                      >
+                        <RiPencilLine className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => onRemoveCertificate(cert.id)}
+                      >
+                        <RiDeleteBinLine className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <Separator />
+
+      {/* Section 3: Employment & Career */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="flex flex-col space-y-1.5">
+          <h3 className="text-base font-semibold">Employment & Career</h3>
+          <p className="text-sm text-muted-foreground">
+            Your current status, target role, and employer if applicable.
+          </p>
+        </div>
+
+        <div className="lg:col-span-2">
+          <FieldGroup>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field data-invalid={Boolean(errors.employmentStatus)}>
+                <FieldLabel htmlFor="student-employment-status">
+                  Employment Status
+                </FieldLabel>
+                <Select
+                  value={profile.employmentStatus}
+                  onValueChange={(value) => {
+                    if (value) {
+                      onUpdateField(
+                        'employmentStatus',
+                        value,
+                        'employmentStatus',
+                      )
+                    }
+                  }}
                 >
-                  <RiRestartLine />
-                  Discard Changes
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label="Save profile updates">
-                <Button type="submit" size="sm">
-                  <RiSaveLine />
-                  Save Profile
-                </Button>
-              </ActionTooltip>
+                  <SelectTrigger
+                    id="student-employment-status"
+                    className="w-full"
+                    aria-invalid={Boolean(errors.employmentStatus)}
+                  >
+                    <SelectValue placeholder="Select employment status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectLabel>Status</SelectLabel>
+                      {EMPLOYMENT_STATUS_OPTIONS.map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {status}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                <FieldError>{errors.employmentStatus}</FieldError>
+              </Field>
+
+              <Field data-invalid={Boolean(errors.currentRole)}>
+                <FieldLabel htmlFor="student-current-role">
+                  Current / Target Role
+                </FieldLabel>
+                <Input
+                  id="student-current-role"
+                  value={profile.currentRole}
+                  onChange={(event) =>
+                    onUpdateField(
+                      'currentRole',
+                      event.target.value,
+                      'currentRole',
+                    )
+                  }
+                  placeholder="e.g. Backend Developer"
+                  aria-invalid={Boolean(errors.currentRole)}
+                />
+                <FieldError>{errors.currentRole}</FieldError>
+              </Field>
             </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+
+            <Field>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="student-employer">
+                  Employer (Optional)
+                </FieldLabel>
+                {profile.employer ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => onUpdateField('employer', null)}
+                    className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground"
+                  >
+                    <RiCloseLine className="size-3.5" />
+                    Clear
+                  </Button>
+                ) : null}
+              </div>
+              <Input
+                id="student-employer"
+                value={profile.employer ?? ''}
+                onChange={(event) =>
+                  onUpdateField('employer', event.target.value || null)
+                }
+                placeholder="Leave blank if studying full-time"
+              />
+              <FieldDescription>
+                Students with a future graduation year cannot be marked as
+                Employed.
+              </FieldDescription>
+            </Field>
+          </FieldGroup>
+        </div>
+      </div>
+
+      <Separator />
+
+      {/* Section 4: Addresses */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="flex flex-col space-y-1.5">
+          <h3 className="text-base font-semibold">Addresses</h3>
+          <p className="text-sm text-muted-foreground">
+            Your present and permanent residential addresses.
+          </p>
+        </div>
+
+        <div className="space-y-6 lg:col-span-2">
+          <div className="space-y-3">
+            <Label className="text-sm font-medium">Present Address</Label>
+            <AddressFieldsGroup
+              idPrefix="present"
+              address={profile.presentAddress}
+              errors={pickAddressErrors(errors, 'present')}
+              onChange={(field, value) =>
+                onUpdateAddress('present', field, value)
+              }
+            />
+          </div>
+
+          <div className="flex items-center gap-2 rounded-lg border bg-muted/20 px-3 py-2.5">
+            <Checkbox
+              id="student-same-as-present"
+              checked={profile.sameAsPresentAddress}
+              onCheckedChange={(checked) =>
+                onToggleSameAsPresent(Boolean(checked))
+              }
+            />
+            <Label
+              htmlFor="student-same-as-present"
+              className="cursor-pointer text-sm font-normal"
+            >
+              Permanent address is the same as present address
+            </Label>
+          </div>
+
+          {!profile.sameAsPresentAddress ? (
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">Permanent Address</Label>
+              <AddressFieldsGroup
+                idPrefix="permanent"
+                address={profile.permanentAddress}
+                errors={pickAddressErrors(errors, 'permanent')}
+                onChange={(field, value) =>
+                  onUpdateAddress('permanent', field, value)
+                }
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <Separator />
+
+      <div className="flex items-center justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onReset}
+          disabled={!isDirty}
+        >
+          <RiRestartLine />
+          Reset
+        </Button>
+        <Button type="submit" disabled={!isDirty}>
+          <RiSaveLine />
+          Save Changes
+        </Button>
+      </div>
 
       <EducationFormDialog
         open={educationDialogOpen}
-        initialEntry={editingEducation}
-        onOpenChange={(open) => {
-          setEducationDialogOpen(open)
-          if (!open) setEditingEducation(null)
+        onOpenChange={(nextOpen) => {
+          setEducationDialogOpen(nextOpen)
+          if (!nextOpen) setEditingEducation(null)
         }}
+        initialEntry={editingEducation}
         onSave={(entry) => {
           if (editingEducation) {
             onUpdateEducationEntry(editingEducation.id, entry)
           } else {
             onAddEducation(entry)
           }
+          setEditingEducation(null)
         }}
       />
 
       <CertificateFormDialog
         open={certDialogOpen}
-        initialCertificate={editingCert}
-        onOpenChange={(open) => {
-          setCertDialogOpen(open)
-          if (!open) setEditingCert(null)
+        onOpenChange={(nextOpen) => {
+          setCertDialogOpen(nextOpen)
+          if (!nextOpen) setEditingCert(null)
         }}
+        initialCertificate={editingCert}
         onSave={(cert) => {
           if (editingCert) {
             onUpdateCertificate(editingCert.id, cert)
           } else {
             onAddCertificate(cert)
           }
+          setEditingCert(null)
         }}
       />
     </form>

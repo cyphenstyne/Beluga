@@ -86,6 +86,11 @@ export default function ProviderCoursesPage() {
     toast.success(`Updated "${patch.name}".`)
   }
 
+  const handleUploadCourseCover = (courseId: string, coverImageUrl: string) => {
+    updateCourse(courseId, (course) => ({ ...course, coverImageUrl }))
+    toast.success('Updated course cover illustration.')
+  }
+
   const handleDeleteCourse = (courseId: string) => {
     const target = courses.find((course) => course.id === courseId)
     commitCourses((prev) => prev.filter((course) => course.id !== courseId))
@@ -284,6 +289,7 @@ export default function ProviderCoursesPage() {
           <ProviderCourseListSection
             courses={courses}
             onSelectCourse={showCourseDetail}
+            onUploadCover={handleUploadCourseCover}
             onOpenAddCourse={showCreateCourse}
           />
         </motion.div>

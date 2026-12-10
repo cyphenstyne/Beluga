@@ -17,4 +17,7 @@ public interface CourseReviewRepository extends JpaRepository<CourseReview, Long
 
     @Query("SELECT COALESCE(AVG(r.rating), 0) FROM CourseReview r WHERE r.course.provider.userId = :providerId")
     double averageRatingForProvider(@Param("providerId") Long providerId);
+
+    @Query("SELECT r.course.id, AVG(r.rating) FROM CourseReview r WHERE r.course.id IN :courseIds GROUP BY r.course.id")
+    List<Object[]> averageRatingsByCourseIds(@Param("courseIds") List<Long> courseIds);
 }

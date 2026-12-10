@@ -54,4 +54,9 @@ public final class AuthDtos {
             String accessToken,
             String message
     ) {}
+
+    public record AuthSession(
+            AuthResponse response,
+            String refreshToken
+    ) {}
 }

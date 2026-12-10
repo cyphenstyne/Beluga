@@ -363,3 +363,22 @@ export function computeSkillStats(
     perRole,
   }
 }
+
+export function clearStudentStore(
+  storage: StorageAdapter = browserStorageAdapter,
+): void {
+  const keys = [
+    STUDENT_PROFILE_KEY,
+    STUDENT_ENROLLMENTS_KEY,
+    STUDENT_COUPONS_KEY,
+    STUDENT_PROJECTS_KEY,
+    STUDENT_RESUMES_KEY,
+    STUDENT_UPCOMING_KEY,
+    CERTIFICATES_STORAGE_KEY,
+    GOAL_ROLES_STORAGE_KEY,
+  ]
+  for (const key of keys) {
+    storage.removeItem(key)
+  }
+  storage.notify(STUDENT_STORE_UPDATED_EVENT)
+}

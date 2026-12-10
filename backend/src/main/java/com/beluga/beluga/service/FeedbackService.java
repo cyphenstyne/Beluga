@@ -29,6 +29,7 @@ public class FeedbackService {
     private final CourseRepository courseRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final CurrentUserService currentUserService;
+    private final DtoMapper mapper;
 
     @Transactional(readOnly = true)
     public List<FeedbackDtos.FeedbackDto> listFeedback() {
@@ -37,7 +38,7 @@ public class FeedbackService {
             case ADMIN -> feedbackRepository.findAllByOrderByCreatedAtDesc();
             case STUDENT, COURSE_PROVIDER -> feedbackRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
         };
-        return entries.stream().map(this::toFeedbackDto).toList();
+        return entries.stream().map(mapper::toFeedbackDto).toList();
     }
 
     @Transactional
@@ -58,13 +59,13 @@ public class FeedbackService {
                 .targetId(targetType == FeedbackTargetType.GENERAL ? null : req.targetId())
                 .content(req.content().trim())
                 .build());
-        return toFeedbackDto(saved);
+        return mapper.toFeedbackDto(saved);
     }
 
     @Transactional(readOnly = true)
     public List<FeedbackDtos.CourseReviewDto> listCourseReviews(Long courseId) {
         return reviewRepository.findByCourseId(courseId).stream()
-                .map(this::toCourseReviewDto)
+                .map(mapper::toCourseReviewDto)
                 .toList();
     }
 
@@ -80,32 +81,6 @@ public class FeedbackService {
                 .orElseGet(() -> CourseReview.builder().student(student).course(course).build());
         review.setRating(req.rating());
         review.setComment(req.comment() != null ? req.comment().trim() : null);
-        return toCourseReviewDto(reviewRepository.save(review));
-    }
-
-    private FeedbackDtos.FeedbackDto toFeedbackDto(PlatformFeedback f) {
-        return new FeedbackDtos.FeedbackDto(
-                String.valueOf(f.getId()),
-                String.valueOf(f.getUser().getId()),
-                f.getUser().getEmail(),
-                f.getFeedbackType(),
-                f.getTargetType(),
-                f.getTargetId() != null ? String.valueOf(f.getTargetId()) : null,
-                f.getContent(),
-                f.getStatus(),
-                f.getCreatedAt()
-        );
-    }
-
-    private FeedbackDtos.CourseReviewDto toCourseReviewDto(CourseReview r) {
-        return new FeedbackDtos.CourseReviewDto(
-                String.valueOf(r.getId()),
-                String.valueOf(r.getStudent().getUserId()),
-                r.getStudent().getFullName(),
-                String.valueOf(r.getCourse().getId()),
-                r.getRating(),
-                r.getComment(),
-                r.getCreatedAt()
-        );
+        return mapper.toCourseReviewDto(reviewRepository.save(review));
     }
 }

@@ -22,6 +22,7 @@ import type {
   StudentResume,
 } from '@/types/student'
 import {
+  clearAdminStore,
   saveAdminProviders,
   saveAdminStudents,
   saveKickedProviders,
@@ -30,11 +31,13 @@ import {
   savePendingReviewDecisions,
 } from '@/features/admin/admin-data'
 import {
+  clearProviderStore,
   saveProviderCourses,
   saveProviderProfile,
   saveProviderTrainers,
 } from '@/features/provider/provider-store'
 import {
+  clearStudentStore,
   saveStudentCertificates,
   saveStudentCoupons,
   saveStudentEnrollments,
@@ -43,6 +46,10 @@ import {
   saveStudentProjects,
   saveStudentResumes,
 } from '@/features/student/student-store'
+import {
+  browserStorageAdapter,
+  type StorageAdapter,
+} from '@/lib/storage-adapter'
 import type { DashboardRoleKey } from '@/routes/route-registry'
 import { ROUTES } from '@/routes/route-registry'
 
@@ -110,26 +117,6 @@ interface BackendAdminStudentDetailDto {
 const AUTH_USER_STORAGE_KEY = 'beluga-auth-user-v1'
 const AUTH_CHANGE_EVENT = 'beluga:auth-changed'
 
-const ROLE_STORAGE_KEYS = [
-  'beluga-student-profile-v1',
-  'beluga-student-enrollments-v1',
-  'beluga-student-coupons-v1',
-  'beluga-student-projects-v1',
-  'beluga-student-resumes-v1',
-  'beluga-student-upcoming-v1',
-  'beluga-student-certificates',
-  'beluga-student-roles',
-  'beluga-provider-profile-v1',
-  'beluga-provider-courses-v1',
-  'beluga-provider-trainers-v1',
-  'beluga-admin-pending-providers-v1',
-  'beluga-admin-verified-providers-v1',
-  'beluga-admin-pending-decisions-v1',
-  'beluga-admin-kicked-providers-v1',
-  'beluga-admin-students-v1',
-  'beluga-admin-kicked-students-v1',
-]
-
 export function mapBackendRoleToPortal(role: UserRole): {
   roleKey: DashboardRoleKey
   route: string
@@ -158,21 +145,26 @@ export function mapBackendRoleToPortal(role: UserRole): {
   }
 }
 
-export function getStoredAuthUser(): AuthUserDto | null {
+export function getStoredAuthUser(
+  storage: StorageAdapter = browserStorageAdapter,
+): AuthUserDto | null {
   try {
-    const raw = localStorage.getItem(AUTH_USER_STORAGE_KEY)
+    const raw = storage.getItem(AUTH_USER_STORAGE_KEY)
     return raw ? (JSON.parse(raw) as AuthUserDto) : null
   } catch {
     return null
   }
 }
 
-function storeAuthUser(user: AuthUserDto | null): void {
+function storeAuthUser(
+  user: AuthUserDto | null,
+  storage: StorageAdapter = browserStorageAdapter,
+): void {
   try {
     if (user) {
-      localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user))
+      storage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user))
     } else {
-      localStorage.removeItem(AUTH_USER_STORAGE_KEY)
+      storage.removeItem(AUTH_USER_STORAGE_KEY)
     }
     window.dispatchEvent(new Event(AUTH_CHANGE_EVENT))
   } catch {
@@ -180,11 +172,13 @@ function storeAuthUser(user: AuthUserDto | null): void {
   }
 }
 
-function clearRoleStorageCaches(): void {
+function clearRoleStorageCaches(
+  storage: StorageAdapter = browserStorageAdapter,
+): void {
   try {
-    for (const key of ROLE_STORAGE_KEYS) {
-      localStorage.removeItem(key)
-    }
+    clearStudentStore(storage)
+    clearProviderStore(storage)
+    clearAdminStore()
   } catch {
     // Ignore storage errors
   }
@@ -247,16 +241,21 @@ export async function logoutFromBackend(): Promise<void> {
   }
 }
 
-export async function hydrateSessionFromBackend(): Promise<AuthUserDto | null> {
+export async function hydrateSessionFromBackend(
+  storage: StorageAdapter = browserStorageAdapter,
+): Promise<AuthUserDto | null> {
+  let user: AuthUserDto
   try {
-    const user = await apiFetch<AuthUserDto>('/api/v1/auth/me')
-    storeAuthUser(user)
-    await hydrateRoleDataFromBackend(user)
-    return user
+    user = await apiFetch<AuthUserDto>('/api/v1/auth/me')
+    storeAuthUser(user, storage)
   } catch {
-    storeAuthUser(null)
+    storeAuthUser(null, storage)
     return null
   }
+
+  // Keep authenticated session intact even if role data hydration fails transiently
+  await hydrateRoleDataFromBackend(user).catch(() => {})
+  return user
 }
 
 export async function hydrateRoleDataFromBackend(
@@ -386,6 +385,7 @@ export async function syncStudentProfileToBackend(
       name: profile.name,
       dateOfBirth: profile.dateOfBirth,
       lastQualification: profile.lastQualification,
+      educations: profile.educations,
       primaryPhone: profile.primaryPhone,
       secondaryPhone: profile.secondaryPhone,
       employmentStatus: profile.employmentStatus,

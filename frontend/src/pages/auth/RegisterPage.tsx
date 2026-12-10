@@ -1,17 +1,11 @@
-import { useState } from 'react'
-
 import { SignupForm } from '@/components/signup-form'
-import { AuthSplitLayout } from '@/features/auth/AuthSplitLayout'
 
 export default function RegisterPage() {
-  const [isOtpStep, setIsOtpStep] = useState(false)
-
   return (
-    <AuthSplitLayout
-      coverAlt="Beluga registration cover"
-      centered={isOtpStep}
-    >
-      <SignupForm onStepChange={(step) => setIsOtpStep(step === 'otp')} />
-    </AuthSplitLayout>
+    <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
+      <div className="w-full max-w-md">
+        <SignupForm />
+      </div>
+    </div>
   )
 }

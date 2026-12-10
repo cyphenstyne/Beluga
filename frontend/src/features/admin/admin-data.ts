@@ -1002,3 +1002,20 @@ export function loadKickedStudents(): KickedStudentRecord[] {
 export function saveKickedStudents(items: KickedStudentRecord[]): void {
   writeStoredList(KICKED_STUDENTS_STORAGE_KEY, items)
 }
+
+export function clearAdminStore(
+  storage: Storage = localStorage,
+): void {
+  const keys = [
+    PENDING_PROVIDERS_STORAGE_KEY,
+    ADMIN_PROVIDERS_STORAGE_KEY,
+    PENDING_DECISIONS_STORAGE_KEY,
+    KICKED_PROVIDERS_STORAGE_KEY,
+    ADMIN_STUDENTS_STORAGE_KEY,
+    KICKED_STUDENTS_STORAGE_KEY,
+  ]
+  for (const key of keys) {
+    storage.removeItem(key)
+  }
+  window.dispatchEvent(new Event(ADMIN_STORE_UPDATED_EVENT))
+}

@@ -20,6 +20,7 @@ import {
   saveStudentProfile,
   useStudentCertificates,
 } from '@/features/student/student-store'
+import { ApiError } from '@/lib/api-client'
 import { syncStudentProfileToBackend } from '@/lib/backend-sync'
 import type { Address } from '@/types/common'
 import type {
@@ -258,10 +259,14 @@ export default function StudentProfilePage() {
         setSavedProfile(persisted)
         saveStudentProfile(persisted)
         setDraftProfile(persisted)
-        toast.success('Student profile updated.')
+        toast.success('Student profile saved to database.')
       })
-      .catch(() => {
-        toast.success('Student profile saved locally.')
+      .catch((err) => {
+        const msg =
+          err instanceof ApiError
+            ? err.message
+            : 'Failed to save profile to backend.'
+        toast.error(msg)
       })
   }
 

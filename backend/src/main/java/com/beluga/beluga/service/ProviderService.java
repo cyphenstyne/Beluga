@@ -45,6 +45,7 @@ public class ProviderService {
     private final CourseKickRepository courseKickRepository;
     private final SkillService skillService;
     private final DtoMapper mapper;
+    private final ReadModelLoader readModelLoader;
 
     @Transactional(readOnly = true)
     public ProviderDtos.ProviderProfileDto getMyProfile() {
@@ -85,9 +86,7 @@ public class ProviderService {
     @Transactional(readOnly = true)
     public List<ProviderDtos.CourseDto> listMyCourses() {
         CourseProvider provider = currentUserService.requireApprovedProvider();
-        return courseRepository.findByProviderUserId(provider.getUserId()).stream()
-                .map(mapper::toCourseDto)
-                .toList();
+        return readModelLoader.mapCourses(courseRepository.findByProviderUserId(provider.getUserId()));
     }
 
     @Transactional
@@ -111,7 +110,7 @@ public class ProviderService {
                 .skills(skillService.resolveSkills(req.skills()))
                 .trainers(trainers)
                 .build());
-        return mapper.toCourseDto(course);
+        return readModelLoader.mapCourse(course);
     }
 
     @Transactional
@@ -124,7 +123,7 @@ public class ProviderService {
                 .fileKey(req.fileUrl().trim())
                 .sizeBytes(req.sizeBytes())
                 .build());
-        return mapper.toCourseDto(courseRepository.save(course));
+        return readModelLoader.mapCourse(courseRepository.save(course));
     }
 
     @Transactional
@@ -143,7 +142,7 @@ public class ProviderService {
                 .fileSizeBytes(req.sizeBytes())
                 .durationLabel(req.durationLabel())
                 .build());
-        return mapper.toCourseDto(courseRepository.save(course));
+        return readModelLoader.mapCourse(courseRepository.save(course));
     }
 
     @Transactional
@@ -158,14 +157,14 @@ public class ProviderService {
         for (Long videoId : req.orderedVideoIds()) {
             byId.get(videoId).setSequenceOrder(order++);
         }
-        return mapper.toCourseDto(courseRepository.save(course));
+        return readModelLoader.mapCourse(courseRepository.save(course));
     }
 
     @Transactional
     public ProviderDtos.CourseDto discontinueCourse(Long courseId) {
         Course course = requireOwnedCourse(courseId);
         course.setStatus(CourseStatus.DISCONTINUED);
-        return mapper.toCourseDto(courseRepository.save(course));
+        return readModelLoader.mapCourse(courseRepository.save(course));
     }
 
     @Transactional(readOnly = true)

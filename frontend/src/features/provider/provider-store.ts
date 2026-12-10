@@ -79,3 +79,12 @@ export function saveProviderTrainers(
     storage,
   )
 }
+
+export function clearProviderStore(
+  storage: StorageAdapter = browserStorageAdapter,
+): void {
+  storage.removeItem(PROVIDER_PROFILE_KEY)
+  storage.removeItem(PROVIDER_COURSES_KEY)
+  storage.removeItem(PROVIDER_TRAINERS_KEY)
+  storage.notify(PROVIDER_STORE_UPDATED_EVENT)
+}

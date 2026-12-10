@@ -2,28 +2,17 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   RiAlertLine,
-  RiBuildingLine,
   RiCheckLine,
   RiExternalLinkLine,
   RiFileCopyLine,
-  RiMapPinLine,
-  RiPhoneLine,
   RiRestartLine,
   RiSaveLine,
 } from '@remixicon/react'
 import { toast } from 'sonner'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
-import { MobilePageTabs } from '@/components/shared/MobilePageTabs'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import {
   Field,
   FieldDescription,
@@ -41,12 +30,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Tabs, TabsContent } from '@/components/ui/tabs'
+import { Separator } from '@/components/ui/separator'
 import {
-  PROVIDER_TYPE_LABELS,
   PROVIDER_TYPE_OPTIONS,
   getProviderCategoryErrorCounts,
-  resolveProviderProfileCategory,
   type ProviderProfileCategory,
   type ProviderProfileErrorKey,
   type ProviderProfileErrors,
@@ -82,8 +69,6 @@ interface ProviderProfileFormSectionsProps {
 export function ProviderProfileFormSections({
   profile,
   errors,
-  activeTab,
-  onTabChange,
   isDirty,
   errorAlertVisible,
   onDismissErrorAlert,
@@ -100,8 +85,6 @@ export function ProviderProfileFormSections({
   )
   const categoryErrors = getProviderCategoryErrorCounts(errors)
   useHeaderTabCounts(ROUTES.provider.profile, categoryErrors)
-
-  const websiteValid = isSafeHttpUrl(profile.websiteUrl.trim())
 
   const handleCopyProviderId = async () => {
     try {
@@ -130,10 +113,12 @@ export function ProviderProfileFormSections({
     onSave()
   }
 
+  const hasSafeWebsiteUrl = isSafeHttpUrl(profile.websiteUrl)
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-1 flex-col gap-4"
+      className="flex flex-1 flex-col gap-6 pb-8"
       noValidate
     >
       <AnimatePresence initial={false}>
@@ -147,467 +132,325 @@ export function ProviderProfileFormSections({
             <Alert
               variant="destructive"
               onClose={onDismissErrorAlert}
-              closeLabel="Close provider profile validation alert"
+              closeLabel="Close provider validation alert"
             >
               <RiAlertLine />
               <AlertTitle>
-                Please fix {errorMessages.length} profile{' '}
+                Please fix {errorMessages.length} provider profile{' '}
                 {errorMessages.length === 1 ? 'field' : 'fields'}
               </AlertTitle>
-              <AlertDescription className="flex flex-col gap-2.5">
-                <span>{errorMessages.join(' ')}</span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <ActionTooltip label="Copy validation issues">
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={handleCopyErrors}
-                    >
-                      {copiedErrors ? <RiCheckLine /> : <RiFileCopyLine />}
-                      {copiedErrors ? 'Copied' : 'Copy'}
-                    </Button>
-                  </ActionTooltip>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={onDismissErrorAlert}
-                  >
-                    OK
-                  </Button>
-                </div>
+              <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <span>{errorMessages.join(' | ')}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={handleCopyErrors}
+                  className="shrink-0"
+                >
+                  {copiedErrors ? <RiCheckLine /> : <RiFileCopyLine />}
+                  {copiedErrors ? 'Copied' : 'Copy'}
+                </Button>
               </AlertDescription>
             </Alert>
           </motion.div>
         ) : null}
       </AnimatePresence>
 
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => {
-          if (typeof value === 'string') {
-            onTabChange(resolveProviderProfileCategory(value))
-          }
-        }}
-        className="flex flex-col gap-4"
-      >
-        <MobilePageTabs
-          pathname={ROUTES.provider.profile}
-          counts={categoryErrors}
-          tone="issue"
-          ariaLabel="Provider profile sections"
-        />
-
-        <TabsContent value="organization">
-          <motion.div
-            key="provider-tab-organization"
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={FAST_TRANSITION}
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <RiBuildingLine className="size-4 text-primary" />
-                  Organization Details
-                </CardTitle>
-                <CardDescription>
-                  Server-issued Provider ID, organization name, owner name,
-                  provider type (private or government), and website URL.
-                </CardDescription>
-              </CardHeader>
-
-              <CardContent>
-                <FieldGroup>
-                  <Field>
-                    <FieldLabel htmlFor="provider-id">Provider ID</FieldLabel>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        id="provider-id"
-                        value={profile.id}
-                        disabled
-                        readOnly
-                        className="font-mono"
-                      />
-                      <ActionTooltip label="Copy Provider ID">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={handleCopyProviderId}
-                        >
-                          {copiedId ? <RiCheckLine /> : <RiFileCopyLine />}
-                          {copiedId ? 'Copied' : 'Copy'}
-                        </Button>
-                      </ActionTooltip>
-                    </div>
-                    <FieldDescription>
-                      Assigned by the backend and locked against client edits.
-                    </FieldDescription>
-                  </Field>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field data-invalid={Boolean(errors.name)}>
-                      <FieldLabel htmlFor="provider-name">
-                        Organization Name
-                      </FieldLabel>
-                      <Input
-                        id="provider-name"
-                        value={profile.name}
-                        onChange={(event) =>
-                          onUpdateField('name', event.target.value, 'name')
-                        }
-                        placeholder="e.g. Apex Cloud Academy"
-                      />
-                      {errors.name ? (
-                        <FieldError>{errors.name}</FieldError>
-                      ) : null}
-                    </Field>
-
-                    <Field data-invalid={Boolean(errors.ownerName)}>
-                      <FieldLabel htmlFor="provider-owner-name">
-                        Owner Name
-                      </FieldLabel>
-                      <Input
-                        id="provider-owner-name"
-                        value={profile.ownerName}
-                        onChange={(event) =>
-                          onUpdateField(
-                            'ownerName',
-                            event.target.value,
-                            'ownerName',
-                          )
-                        }
-                        placeholder="e.g. Arvind Narayan"
-                      />
-                      {errors.ownerName ? (
-                        <FieldError>{errors.ownerName}</FieldError>
-                      ) : null}
-                    </Field>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field data-invalid={Boolean(errors.providerType)}>
-                      <FieldLabel htmlFor="provider-type">
-                        Provider Type
-                      </FieldLabel>
-                      <Select
-                        value={profile.providerType}
-                        onValueChange={(value) => {
-                          if (value) {
-                            onUpdateField(
-                              'providerType',
-                              value as ProviderType,
-                              'providerType',
-                            )
-                          }
-                        }}
-                      >
-                        <SelectTrigger id="provider-type" className="w-full">
-                          <SelectValue>
-                            {(value: string | null) =>
-                              PROVIDER_TYPE_LABELS[
-                                (value as ProviderType) ?? 'PRIVATE'
-                              ] ?? 'Private'
-                            }
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            <SelectLabel>Provider Classification</SelectLabel>
-                            {PROVIDER_TYPE_OPTIONS.map((option) => (
-                              <SelectItem
-                                key={option.value}
-                                value={option.value}
-                              >
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                      {errors.providerType ? (
-                        <FieldError>{errors.providerType}</FieldError>
-                      ) : null}
-                    </Field>
-
-                    <Field data-invalid={Boolean(errors.websiteUrl)}>
-                      <FieldLabel htmlFor="provider-website">
-                        Website URL
-                      </FieldLabel>
-                      <div className="flex items-center gap-2">
-                        <Input
-                          id="provider-website"
-                          type="url"
-                          value={profile.websiteUrl}
-                          onChange={(event) =>
-                            onUpdateField(
-                              'websiteUrl',
-                              event.target.value,
-                              'websiteUrl',
-                            )
-                          }
-                          placeholder="https://example.edu"
-                        />
-                        {websiteValid ? (
-                          <ActionTooltip label="Open website in new tab">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                window.open(
-                                  profile.websiteUrl.trim(),
-                                  '_blank',
-                                  'noopener,noreferrer',
-                                )
-                              }
-                            >
-                              <RiExternalLinkLine />
-                              Open
-                            </Button>
-                          </ActionTooltip>
-                        ) : null}
-                      </div>
-                      <FieldDescription>
-                        Must use https:// or http:// scheme.
-                      </FieldDescription>
-                      {errors.websiteUrl ? (
-                        <FieldError>{errors.websiteUrl}</FieldError>
-                      ) : null}
-                    </Field>
-                  </div>
-                </FieldGroup>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </TabsContent>
-
-        <TabsContent value="contact">
-          <motion.div
-            key="provider-tab-contact"
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={FAST_TRANSITION}
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <RiPhoneLine className="size-4 text-primary" />
-                  Phone Numbers
-                </CardTitle>
-                <CardDescription>
-                  Official primary phone and optional secondary phone for
-                  learners and platform admins.
-                </CardDescription>
-              </CardHeader>
-
-              <CardContent>
-                <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field data-invalid={Boolean(errors.primaryPhone)}>
-                    <FieldLabel htmlFor="provider-primary-phone">
-                      Primary Phone
-                    </FieldLabel>
-                    <Input
-                      id="provider-primary-phone"
-                      type="tel"
-                      value={profile.primaryPhone}
-                      onChange={(event) =>
-                        onUpdateField(
-                          'primaryPhone',
-                          event.target.value,
-                          'primaryPhone',
-                        )
-                      }
-                      placeholder="+91 80 4123 9000"
-                    />
-                    {errors.primaryPhone ? (
-                      <FieldError>{errors.primaryPhone}</FieldError>
-                    ) : null}
-                  </Field>
-
-                  <Field data-invalid={Boolean(errors.secondaryPhone)}>
-                    <FieldLabel htmlFor="provider-secondary-phone">
-                      Secondary Phone (optional)
-                    </FieldLabel>
-                    <Input
-                      id="provider-secondary-phone"
-                      type="tel"
-                      value={profile.secondaryPhone ?? ''}
-                      onChange={(event) =>
-                        onUpdateField(
-                          'secondaryPhone',
-                          event.target.value,
-                          'secondaryPhone',
-                        )
-                      }
-                      placeholder="Optional backup number"
-                    />
-                    <FieldDescription>
-                      Leave empty if not applicable; saved as null.
-                    </FieldDescription>
-                    {errors.secondaryPhone ? (
-                      <FieldError>{errors.secondaryPhone}</FieldError>
-                    ) : null}
-                  </Field>
-                </FieldGroup>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </TabsContent>
-
-        <TabsContent value="address">
-          <motion.div
-            key="provider-tab-address"
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={FAST_TRANSITION}
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <RiMapPinLine className="size-4 text-primary" />
-                  Registered Address
-                </CardTitle>
-                <CardDescription>
-                  Complete organization address including district and 6-digit
-                  pincode.
-                </CardDescription>
-              </CardHeader>
-
-              <CardContent>
-                <FieldGroup>
-                  <Field data-invalid={Boolean(errors.addressLine)}>
-                    <FieldLabel htmlFor="provider-address-line">
-                      Address Line
-                    </FieldLabel>
-                    <Input
-                      id="provider-address-line"
-                      value={profile.address.addressLine}
-                      onChange={(event) =>
-                        onUpdateAddressField('addressLine', event.target.value)
-                      }
-                      placeholder="Building, street, or campus"
-                    />
-                    {errors.addressLine ? (
-                      <FieldError>{errors.addressLine}</FieldError>
-                    ) : null}
-                  </Field>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Field data-invalid={Boolean(errors.city)}>
-                      <FieldLabel htmlFor="provider-city">City</FieldLabel>
-                      <Input
-                        id="provider-city"
-                        value={profile.address.city}
-                        onChange={(event) =>
-                          onUpdateAddressField('city', event.target.value)
-                        }
-                        placeholder="Bengaluru"
-                      />
-                      {errors.city ? (
-                        <FieldError>{errors.city}</FieldError>
-                      ) : null}
-                    </Field>
-
-                    <Field data-invalid={Boolean(errors.district)}>
-                      <FieldLabel htmlFor="provider-district">
-                        District
-                      </FieldLabel>
-                      <Input
-                        id="provider-district"
-                        value={profile.address.district}
-                        onChange={(event) =>
-                          onUpdateAddressField('district', event.target.value)
-                        }
-                        placeholder="Bengaluru Urban"
-                      />
-                      {errors.district ? (
-                        <FieldError>{errors.district}</FieldError>
-                      ) : null}
-                    </Field>
-
-                    <Field data-invalid={Boolean(errors.state)}>
-                      <FieldLabel htmlFor="provider-state">State</FieldLabel>
-                      <Input
-                        id="provider-state"
-                        value={profile.address.state}
-                        onChange={(event) =>
-                          onUpdateAddressField('state', event.target.value)
-                        }
-                        placeholder="Karnataka"
-                      />
-                      {errors.state ? (
-                        <FieldError>{errors.state}</FieldError>
-                      ) : null}
-                    </Field>
-
-                    <Field data-invalid={Boolean(errors.pincode)}>
-                      <FieldLabel htmlFor="provider-pincode">
-                        Pincode
-                      </FieldLabel>
-                      <Input
-                        id="provider-pincode"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={profile.address.pincode}
-                        onChange={(event) =>
-                          onUpdateAddressField('pincode', event.target.value)
-                        }
-                        placeholder="560038"
-                      />
-                      {errors.pincode ? (
-                        <FieldError>{errors.pincode}</FieldError>
-                      ) : null}
-                    </Field>
-                  </div>
-                </FieldGroup>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </TabsContent>
-      </Tabs>
-
-      <AnimatePresence initial={false}>
-        {isDirty ? (
-          <motion.div
-            key="provider-profile-floating-save-bar"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={FAST_TRANSITION}
-            className="sticky bottom-4 z-10 mt-auto flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/95 px-4 py-3 shadow-lg ring-1 ring-foreground/5 backdrop-blur-xs"
-          >
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span
-                className="size-2 shrink-0 rounded-full bg-primary"
-                aria-hidden="true"
-              />
-              <span>You have unsaved changes across profile tabs.</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <ActionTooltip label="Discard unsaved profile changes">
-                <Button
+      {/* Section 1: Organization Details */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="flex flex-col space-y-1.5">
+          <h3 className="text-base font-semibold">Organization Details</h3>
+          <p className="text-sm text-muted-foreground">
+            Registered institution name, owner, and provider classification.
+          </p>
+          <div className="pt-2">
+            <div className="inline-flex items-center gap-1.5 rounded-md border bg-muted/40 px-2.5 py-1 text-xs font-mono text-muted-foreground">
+              <span>{profile.id}</span>
+              <ActionTooltip label="Copy Provider ID">
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onReset}
+                  onClick={handleCopyProviderId}
+                  className="text-foreground hover:text-primary"
                 >
-                  <RiRestartLine />
-                  Discard Changes
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label="Save profile updates">
-                <Button type="submit" size="sm">
-                  <RiSaveLine />
-                  Save Profile
-                </Button>
+                  {copiedId ? (
+                    <RiCheckLine className="size-3.5" />
+                  ) : (
+                    <RiFileCopyLine className="size-3.5" />
+                  )}
+                </button>
               </ActionTooltip>
             </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+          </div>
+        </div>
+
+        <div className="lg:col-span-2">
+          <FieldGroup>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field data-invalid={Boolean(errors.name)}>
+                <FieldLabel htmlFor="provider-name">
+                  Organization Name
+                </FieldLabel>
+                <Input
+                  id="provider-name"
+                  value={profile.name}
+                  onChange={(event) =>
+                    onUpdateField('name', event.target.value, 'name')
+                  }
+                  placeholder="Enter organization name"
+                  aria-invalid={Boolean(errors.name)}
+                  required
+                />
+                <FieldError>{errors.name}</FieldError>
+              </Field>
+
+              <Field data-invalid={Boolean(errors.ownerName)}>
+                <FieldLabel htmlFor="provider-owner-name">
+                  Owner / Lead Name
+                </FieldLabel>
+                <Input
+                  id="provider-owner-name"
+                  value={profile.ownerName}
+                  onChange={(event) =>
+                    onUpdateField('ownerName', event.target.value, 'ownerName')
+                  }
+                  placeholder="Enter owner name"
+                  aria-invalid={Boolean(errors.ownerName)}
+                  required
+                />
+                <FieldError>{errors.ownerName}</FieldError>
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor="provider-type">Provider Type</FieldLabel>
+              <Select
+                value={profile.providerType}
+                onValueChange={(value) => {
+                  if (value === 'PRIVATE' || value === 'GOVERNMENT') {
+                    onUpdateField('providerType', value as ProviderType)
+                  }
+                }}
+              >
+                <SelectTrigger id="provider-type" className="w-full sm:w-72">
+                  <SelectValue placeholder="Select provider type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Classification</SelectLabel>
+                    {PROVIDER_TYPE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          </FieldGroup>
+        </div>
+      </div>
+
+      <Separator />
+
+      {/* Section 2: Contact & Website */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="flex flex-col space-y-1.5">
+          <h3 className="text-base font-semibold">Contact & Website</h3>
+          <p className="text-sm text-muted-foreground">
+            Phone numbers and official website URL shown to students.
+          </p>
+        </div>
+
+        <div className="lg:col-span-2">
+          <FieldGroup>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field data-invalid={Boolean(errors.primaryPhone)}>
+                <FieldLabel htmlFor="provider-primary-phone">
+                  Primary Phone
+                </FieldLabel>
+                <Input
+                  id="provider-primary-phone"
+                  type="tel"
+                  value={profile.primaryPhone}
+                  onChange={(event) =>
+                    onUpdateField(
+                      'primaryPhone',
+                      event.target.value,
+                      'primaryPhone',
+                    )
+                  }
+                  placeholder="+91-9830011223"
+                  aria-invalid={Boolean(errors.primaryPhone)}
+                  required
+                />
+                <FieldError>{errors.primaryPhone}</FieldError>
+              </Field>
+
+              <Field data-invalid={Boolean(errors.secondaryPhone)}>
+                <FieldLabel htmlFor="provider-secondary-phone">
+                  Secondary Phone (Optional)
+                </FieldLabel>
+                <Input
+                  id="provider-secondary-phone"
+                  type="tel"
+                  value={profile.secondaryPhone ?? ''}
+                  onChange={(event) =>
+                    onUpdateField(
+                      'secondaryPhone',
+                      event.target.value || null,
+                      'secondaryPhone',
+                    )
+                  }
+                  placeholder="Optional support phone"
+                  aria-invalid={Boolean(errors.secondaryPhone)}
+                />
+                <FieldError>{errors.secondaryPhone}</FieldError>
+              </Field>
+            </div>
+
+            <Field data-invalid={Boolean(errors.websiteUrl)}>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="provider-website">Website URL</FieldLabel>
+                {hasSafeWebsiteUrl ? (
+                  <a
+                    href={profile.websiteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Visit
+                    <RiExternalLinkLine className="size-3.5" />
+                  </a>
+                ) : null}
+              </div>
+              <Input
+                id="provider-website"
+                type="url"
+                value={profile.websiteUrl}
+                onChange={(event) =>
+                  onUpdateField('websiteUrl', event.target.value, 'websiteUrl')
+                }
+                placeholder="https://academy.example.com"
+                aria-invalid={Boolean(errors.websiteUrl)}
+              />
+              <FieldDescription>
+                Must start with http:// or https://
+              </FieldDescription>
+              <FieldError>{errors.websiteUrl}</FieldError>
+            </Field>
+          </FieldGroup>
+        </div>
+      </div>
+
+      <Separator />
+
+      {/* Section 3: Campus & Office Address */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="flex flex-col space-y-1.5">
+          <h3 className="text-base font-semibold">Campus & Address</h3>
+          <p className="text-sm text-muted-foreground">
+            Registered headquarters or training center location.
+          </p>
+        </div>
+
+        <div className="lg:col-span-2">
+          <FieldGroup>
+            <Field data-invalid={Boolean(errors.addressLine)}>
+              <FieldLabel htmlFor="provider-address-line">
+                Address Line
+              </FieldLabel>
+              <Input
+                id="provider-address-line"
+                value={profile.address.addressLine}
+                onChange={(event) =>
+                  onUpdateAddressField('addressLine', event.target.value)
+                }
+                placeholder="Street, building, or tech park"
+                aria-invalid={Boolean(errors.addressLine)}
+                required
+              />
+              <FieldError>{errors.addressLine}</FieldError>
+            </Field>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field data-invalid={Boolean(errors.city)}>
+                <FieldLabel htmlFor="provider-city">City</FieldLabel>
+                <Input
+                  id="provider-city"
+                  value={profile.address.city}
+                  onChange={(event) =>
+                    onUpdateAddressField('city', event.target.value)
+                  }
+                  aria-invalid={Boolean(errors.city)}
+                  required
+                />
+                <FieldError>{errors.city}</FieldError>
+              </Field>
+
+              <Field data-invalid={Boolean(errors.district)}>
+                <FieldLabel htmlFor="provider-district">District</FieldLabel>
+                <Input
+                  id="provider-district"
+                  value={profile.address.district}
+                  onChange={(event) =>
+                    onUpdateAddressField('district', event.target.value)
+                  }
+                  aria-invalid={Boolean(errors.district)}
+                  required
+                />
+                <FieldError>{errors.district}</FieldError>
+              </Field>
+
+              <Field data-invalid={Boolean(errors.state)}>
+                <FieldLabel htmlFor="provider-state">State</FieldLabel>
+                <Input
+                  id="provider-state"
+                  value={profile.address.state}
+                  onChange={(event) =>
+                    onUpdateAddressField('state', event.target.value)
+                  }
+                  aria-invalid={Boolean(errors.state)}
+                  required
+                />
+                <FieldError>{errors.state}</FieldError>
+              </Field>
+
+              <Field data-invalid={Boolean(errors.pincode)}>
+                <FieldLabel htmlFor="provider-pincode">Pincode</FieldLabel>
+                <Input
+                  id="provider-pincode"
+                  value={profile.address.pincode}
+                  onChange={(event) =>
+                    onUpdateAddressField('pincode', event.target.value)
+                  }
+                  aria-invalid={Boolean(errors.pincode)}
+                  required
+                />
+                <FieldError>{errors.pincode}</FieldError>
+              </Field>
+            </div>
+          </FieldGroup>
+        </div>
+      </div>
+
+      <Separator />
+
+      <div className="flex items-center justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onReset}
+          disabled={!isDirty}
+        >
+          <RiRestartLine />
+          Reset
+        </Button>
+        <Button type="submit" disabled={!isDirty}>
+          <RiSaveLine />
+          Save Changes
+        </Button>
+      </div>
     </form>
   )
 }

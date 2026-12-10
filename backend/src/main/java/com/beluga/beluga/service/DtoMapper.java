@@ -7,27 +7,23 @@ import com.beluga.beluga.domain.entity.Course;
 import com.beluga.beluga.domain.entity.CourseKick;
 import com.beluga.beluga.domain.entity.CourseMaterial;
 import com.beluga.beluga.domain.entity.CourseProvider;
+import com.beluga.beluga.domain.entity.CourseReview;
 import com.beluga.beluga.domain.entity.CourseVideo;
 import com.beluga.beluga.domain.entity.Enrollment;
+import com.beluga.beluga.domain.entity.PlatformFeedback;
 import com.beluga.beluga.domain.entity.Skill;
 import com.beluga.beluga.domain.entity.Student;
 import com.beluga.beluga.domain.entity.StudentCertificate;
 import com.beluga.beluga.domain.entity.StudentEducation;
+import com.beluga.beluga.domain.entity.StudentProject;
+import com.beluga.beluga.domain.entity.StudentResume;
 import com.beluga.beluga.domain.entity.Trainer;
 import com.beluga.beluga.domain.enums.CouponStatus;
 import com.beluga.beluga.domain.enums.CourseStatus;
-import com.beluga.beluga.domain.enums.EnrollmentStatus;
-import com.beluga.beluga.domain.enums.RejoinRequestStatus;
 import com.beluga.beluga.dto.CommonDtos;
+import com.beluga.beluga.dto.FeedbackDtos;
 import com.beluga.beluga.dto.ProviderDtos;
 import com.beluga.beluga.dto.StudentDtos;
-import com.beluga.beluga.repository.CertificationCouponRepository;
-import com.beluga.beluga.repository.CourseKickRepository;
-import com.beluga.beluga.repository.CourseRejoinRequestRepository;
-import com.beluga.beluga.repository.CourseReviewRepository;
-import com.beluga.beluga.repository.EnrollmentRepository;
-import com.beluga.beluga.repository.StudentCertificateRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -37,15 +33,18 @@ import java.util.List;
 import java.util.Optional;
 
 @Component
-@RequiredArgsConstructor
 public class DtoMapper {
 
-    private final CourseReviewRepository reviewRepository;
-    private final EnrollmentRepository enrollmentRepository;
-    private final StudentCertificateRepository certificateRepository;
-    private final CourseKickRepository courseKickRepository;
-    private final CourseRejoinRequestRepository rejoinRequestRepository;
-    private final CertificationCouponRepository couponRepository;
+    public record CourseStats(double avgRating, long enlistedCount) {
+        public static final CourseStats EMPTY = new CourseStats(0.0, 0L);
+    }
+
+    public record EnrollmentContext(
+            Optional<StudentCertificate> certificate,
+            Optional<CourseKick> latestKick,
+            boolean rejoinRequested,
+            Optional<CertificationCoupon> coupon
+    ) {}
 
     public CommonDtos.AddressDto toAddressDto(Address address) {
         if (address == null) {
@@ -143,13 +142,11 @@ public class DtoMapper {
         );
     }
 
-    public ProviderDtos.CourseDto toCourseDto(Course c) {
+    public ProviderDtos.CourseDto toCourseDto(Course c, CourseStats stats) {
         boolean untrusted = c.getStatus() == CourseStatus.SUSPENDED_UNTRUSTED_PROVIDER;
         String trustMessage = untrusted
                 ? "This course provider was removed from the platform. You can claim a free replacement course and a 95% off certification coupon."
                 : null;
-        double avgRating = reviewRepository.averageRatingForCourse(c.getId());
-        long enlisted = enrollmentRepository.countByCourseId(c.getId());
         return new ProviderDtos.CourseDto(
                 String.valueOf(c.getId()),
                 String.valueOf(c.getProvider().getUserId()),
@@ -158,7 +155,7 @@ public class DtoMapper {
                 c.getDescription(),
                 c.getLevel().getLabel(),
                 c.getDurationDays(),
-                Math.round(avgRating * 10.0) / 10.0,
+                Math.round(stats.avgRating() * 10.0) / 10.0,
                 c.getStatus(),
                 c.getSkills().stream().map(Skill::getName).toList(),
                 c.getCertificateTemplateKey(),
@@ -166,7 +163,7 @@ public class DtoMapper {
                 c.getCertificateSizeBytes(),
                 c.getMaterials().stream().map(this::toMaterialDto).toList(),
                 c.getVideos().stream().map(this::toVideoDto).toList(),
-                enlisted,
+                stats.enlistedCount(),
                 untrusted,
                 trustMessage
         );
@@ -194,24 +191,14 @@ public class DtoMapper {
         );
     }
 
-    public StudentDtos.StudentEnrollmentDto toEnrollmentDto(Enrollment e) {
+    public StudentDtos.StudentEnrollmentDto toEnrollmentDto(Enrollment e, EnrollmentContext ctx) {
         Course course = e.getCourse();
         boolean untrusted = course.getStatus() == CourseStatus.SUSPENDED_UNTRUSTED_PROVIDER;
         String trustMsg = untrusted
                 ? "This course provider is no longer trusted on Beluga. Your earned certificates remain valid, and you can claim a free replacement course."
                 : null;
-        Optional<StudentCertificate> cert = certificateRepository.findByStudentUserIdAndCourseId(
-                e.getStudent().getUserId(), course.getId()
-        );
-        Optional<CourseKick> kick = e.getStatus() == EnrollmentStatus.KICKED
-                ? courseKickRepository.findTopByEnrollmentIdOrderByKickedAtDesc(e.getId())
-                : Optional.empty();
-        boolean rejoinRequested = e.getStatus() == EnrollmentStatus.KICKED
-                && rejoinRequestRepository.existsByEnrollmentIdAndStatus(e.getId(), RejoinRequestStatus.PENDING);
-
-        Optional<CertificationCoupon> coupon = couponRepository.findBySourceEnrollmentId(e.getId());
-        boolean remedyEligible = untrusted && coupon.isEmpty();
-        String remedyClaimedCourseName = coupon
+        boolean remedyEligible = untrusted && ctx.coupon().isEmpty();
+        String remedyClaimedCourseName = ctx.coupon()
                 .map(CertificationCoupon::getReplacementEnrollment)
                 .map(rep -> rep.getCourse().getName())
                 .orElse(null);
@@ -225,10 +212,10 @@ public class DtoMapper {
                 e.getProgressPercent(),
                 e.getLastWatchedVideo() != null ? String.valueOf(e.getLastWatchedVideo().getId()) : null,
                 e.getLastWatchedVideo() != null ? e.getLastWatchedVideo().getTitle() : null,
-                cert.map(c -> String.valueOf(c.getId())).orElse(null),
-                cert.map(StudentCertificate::getCertificateKey).orElse(null),
-                kick.map(CourseKick::getReason).orElse(null),
-                rejoinRequested,
+                ctx.certificate().map(c -> String.valueOf(c.getId())).orElse(null),
+                ctx.certificate().map(StudentCertificate::getCertificateKey).orElse(null),
+                ctx.latestKick().map(CourseKick::getReason).orElse(null),
+                ctx.rejoinRequested(),
                 untrusted,
                 trustMsg,
                 remedyEligible,
@@ -271,6 +258,28 @@ public class DtoMapper {
         );
     }
 
+    public StudentDtos.StudentProjectDto toProjectDto(StudentProject p) {
+        return new StudentDtos.StudentProjectDto(
+                String.valueOf(p.getId()),
+                p.getTitle(),
+                p.getDescription(),
+                p.getProjectUrl(),
+                p.getRepoUrl(),
+                p.getSkills().stream().map(Skill::getName).toList()
+        );
+    }
+
+    public StudentDtos.StudentResumeDto toResumeDto(StudentResume r) {
+        return new StudentDtos.StudentResumeDto(
+                String.valueOf(r.getId()),
+                r.getLabel(),
+                r.getFileName(),
+                r.getTargetRole(),
+                r.getUploadedAt(),
+                r.isPrimaryResume()
+        );
+    }
+
     public ProviderDtos.TrainerDto toTrainerDto(Trainer t, List<String> courseIds, double avgRating) {
         return new ProviderDtos.TrainerDto(
                 String.valueOf(t.getId()),
@@ -281,6 +290,32 @@ public class DtoMapper {
                 toAddressDto(t.getAddress()),
                 courseIds,
                 Math.round(avgRating * 10.0) / 10.0
+        );
+    }
+
+    public FeedbackDtos.FeedbackDto toFeedbackDto(PlatformFeedback f) {
+        return new FeedbackDtos.FeedbackDto(
+                String.valueOf(f.getId()),
+                String.valueOf(f.getUser().getId()),
+                f.getUser().getEmail(),
+                f.getFeedbackType(),
+                f.getTargetType(),
+                f.getTargetId() != null ? String.valueOf(f.getTargetId()) : null,
+                f.getContent(),
+                f.getStatus(),
+                f.getCreatedAt()
+        );
+    }
+
+    public FeedbackDtos.CourseReviewDto toCourseReviewDto(CourseReview r) {
+        return new FeedbackDtos.CourseReviewDto(
+                String.valueOf(r.getId()),
+                String.valueOf(r.getStudent().getUserId()),
+                r.getStudent().getFullName(),
+                String.valueOf(r.getCourse().getId()),
+                r.getRating(),
+                r.getComment(),
+                r.getCreatedAt()
         );
     }
 }

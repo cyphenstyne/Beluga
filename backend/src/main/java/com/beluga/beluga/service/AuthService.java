@@ -17,13 +17,9 @@ import com.beluga.beluga.repository.CourseProviderRepository;
 import com.beluga.beluga.repository.RefreshTokenRepository;
 import com.beluga.beluga.repository.StudentRepository;
 import com.beluga.beluga.repository.UserRepository;
-import com.beluga.beluga.security.CookieBearerTokenResolver;
 import com.beluga.beluga.security.CurrentUserService;
 import com.beluga.beluga.security.JwtService;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +28,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -56,7 +51,7 @@ public class AuthService {
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
-    public AuthDtos.AuthResponse register(AuthDtos.RegisterRequest request, HttpServletResponse response) {
+    public AuthDtos.AuthSession register(AuthDtos.RegisterRequest request) {
         if (request.role() == UserRole.ADMIN) {
             throw ApiException.forbidden("ADMIN_REGISTRATION_FORBIDDEN", "Admin accounts cannot be self-registered.");
         }
@@ -100,11 +95,14 @@ public class AuthService {
                     .sameAsPresentAddress(true)
                     .build());
 
-            String accessToken = issueSessionCookies(user, response);
-            return new AuthDtos.AuthResponse(
-                    toAuthUserDto(user, request.fullName().trim()),
-                    accessToken,
-                    "Registration successful."
+            SessionTokens tokens = issueSessionTokens(user);
+            return new AuthDtos.AuthSession(
+                    new AuthDtos.AuthResponse(
+                            toAuthUserDto(user, request.fullName().trim()),
+                            tokens.accessToken(),
+                            "Registration successful."
+                    ),
+                    tokens.refreshToken()
             );
         }
 
@@ -124,15 +122,18 @@ public class AuthService {
                 .approvalStatus(ApprovalStatus.PENDING_REVIEW)
                 .build());
 
-        return new AuthDtos.AuthResponse(
-                toAuthUserDto(user, request.fullName().trim()),
-                null,
-                "Provider account created and awaiting admin approval."
+        return new AuthDtos.AuthSession(
+                new AuthDtos.AuthResponse(
+                        toAuthUserDto(user, request.fullName().trim()),
+                        null,
+                        "Provider account created and awaiting admin approval."
+                ),
+                null
         );
     }
 
     @Transactional
-    public AuthDtos.AuthResponse login(AuthDtos.LoginRequest request, HttpServletResponse response) {
+    public AuthDtos.AuthSession login(AuthDtos.LoginRequest request) {
         String identifier = request.email().trim();
         User user = userRepository.findByEmailIgnoreCase(identifier)
                 .or(() -> userRepository.findByUsernameIgnoreCase(identifier))
@@ -143,16 +144,19 @@ public class AuthService {
         }
 
         currentUserService.enforceActiveAccount(user);
-        String accessToken = issueSessionCookies(user, response);
-        return new AuthDtos.AuthResponse(
-                toAuthUserDto(user, resolveDisplayName(user)),
-                accessToken,
-                "Login successful."
+        SessionTokens tokens = issueSessionTokens(user);
+        return new AuthDtos.AuthSession(
+                new AuthDtos.AuthResponse(
+                        toAuthUserDto(user, resolveDisplayName(user)),
+                        tokens.accessToken(),
+                        "Login successful."
+                ),
+                tokens.refreshToken()
         );
     }
 
     @Transactional
-    public AuthDtos.AuthResponse refresh(String rawRefreshToken, HttpServletResponse response) {
+    public AuthDtos.AuthSession refresh(String rawRefreshToken) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
             throw ApiException.unauthorized("Refresh token is missing.");
         }
@@ -179,19 +183,20 @@ public class AuthService {
         refreshTokenRepository.save(existing);
 
         String accessToken = jwtService.generateAccessToken(user);
-        setCookies(response, accessToken, newRawRefresh);
-        return new AuthDtos.AuthResponse(
-                toAuthUserDto(user, resolveDisplayName(user)),
-                accessToken,
-                "Session refreshed."
+        return new AuthDtos.AuthSession(
+                new AuthDtos.AuthResponse(
+                        toAuthUserDto(user, resolveDisplayName(user)),
+                        accessToken,
+                        "Session refreshed."
+                ),
+                newRawRefresh
         );
     }
 
     @Transactional
-    public void logout(HttpServletResponse response) {
+    public void logout() {
         User user = currentUserService.requireAuthenticatedUser();
         refreshTokenRepository.revokeAllActiveForUser(user.getId(), Instant.now());
-        clearCookies(response);
     }
 
     public AuthDtos.AuthUserDto me() {
@@ -211,7 +216,9 @@ public class AuthService {
         return !userRepository.existsByUsernameIgnoreCase(normalized);
     }
 
-    private String issueSessionCookies(User user, HttpServletResponse response) {
+    private record SessionTokens(String accessToken, String refreshToken) {}
+
+    private SessionTokens issueSessionTokens(User user) {
         String accessToken = jwtService.generateAccessToken(user);
         String rawRefresh = generateOpaqueToken();
         refreshTokenRepository.save(RefreshToken.builder()
@@ -219,48 +226,7 @@ public class AuthService {
                 .tokenHash(sha256Hex(rawRefresh))
                 .expiresAt(Instant.now().plus(properties.getSecurity().getRefreshTokenDays(), ChronoUnit.DAYS))
                 .build());
-        setCookies(response, accessToken, rawRefresh);
-        return accessToken;
-    }
-
-    private void setCookies(HttpServletResponse response, String accessToken, String refreshToken) {
-        boolean secure = properties.getSecurity().isCookieSecure();
-        ResponseCookie accessCookie = ResponseCookie.from(CookieBearerTokenResolver.ACCESS_COOKIE_NAME, accessToken)
-                .httpOnly(true)
-                .secure(secure)
-                .sameSite("Lax")
-                .path("/")
-                .maxAge(Duration.ofMinutes(properties.getSecurity().getAccessTokenMinutes()))
-                .build();
-        ResponseCookie refreshCookie = ResponseCookie.from(CookieBearerTokenResolver.REFRESH_COOKIE_NAME, refreshToken)
-                .httpOnly(true)
-                .secure(secure)
-                .sameSite("Lax")
-                .path("/api/v1/auth")
-                .maxAge(Duration.ofDays(properties.getSecurity().getRefreshTokenDays()))
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, accessCookie.toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
-    }
-
-    private void clearCookies(HttpServletResponse response) {
-        boolean secure = properties.getSecurity().isCookieSecure();
-        ResponseCookie accessCookie = ResponseCookie.from(CookieBearerTokenResolver.ACCESS_COOKIE_NAME, "")
-                .httpOnly(true)
-                .secure(secure)
-                .sameSite("Lax")
-                .path("/")
-                .maxAge(0)
-                .build();
-        ResponseCookie refreshCookie = ResponseCookie.from(CookieBearerTokenResolver.REFRESH_COOKIE_NAME, "")
-                .httpOnly(true)
-                .secure(secure)
-                .sameSite("Lax")
-                .path("/api/v1/auth")
-                .maxAge(0)
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, accessCookie.toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
+        return new SessionTokens(accessToken, rawRefresh);
     }
 
     private String resolveDisplayName(User user) {

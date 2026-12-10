@@ -2,8 +2,8 @@ package com.beluga.beluga.controller;
 
 import com.beluga.beluga.dto.ProviderDtos;
 import com.beluga.beluga.dto.StudentDtos;
+import com.beluga.beluga.service.EnrollmentService;
 import com.beluga.beluga.service.ProviderService;
-import com.beluga.beluga.service.StudentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,12 +23,12 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CourseController {
 
-    private final StudentService studentService;
+    private final EnrollmentService enrollmentService;
     private final ProviderService providerService;
 
     @PostMapping("/{courseId}/enrollments")
     public ResponseEntity<StudentDtos.StudentEnrollmentDto> enroll(@PathVariable Long courseId) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(studentService.enrollInCourse(courseId));
+        return ResponseEntity.status(HttpStatus.CREATED).body(enrollmentService.enrollInCourse(courseId));
     }
 
     @PostMapping

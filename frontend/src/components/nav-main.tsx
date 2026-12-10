@@ -2,8 +2,14 @@ import { useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { RiArrowDownSLine, RiArrowRightSLine } from '@remixicon/react'
 import { Link, useLocation } from 'react-router-dom'
+import { cn } from 'cn'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -40,6 +46,8 @@ export function NavMain({
 }) {
   const { pathname, search } = useLocation()
   const { isMobile, setOpenMobile, state } = useSidebar()
+  const isCollapsedIconMode = state === 'collapsed' && !isMobile
+  const [openFlyoutUrl, setOpenFlyoutUrl] = useState<string | null>(null)
   const [menuState, setMenuState] = useState<{
     route: string
     openUrl: string | null
@@ -68,6 +76,71 @@ export function NavMain({
             const isParentActive = pathname === item.url
             const hasSubItems = Boolean(item.subItems && item.subItems.length > 0)
             const isOpen = hasSubItems && activeOpenMenuUrl === item.url
+            const isFlyoutOpen = isCollapsedIconMode && hasSubItems && openFlyoutUrl === item.url
+
+            if (isCollapsedIconMode && hasSubItems) {
+              return (
+                <SidebarMenuItem key={item.url}>
+                  <Popover
+                    open={isFlyoutOpen}
+                    onOpenChange={(nextOpen) =>
+                      setOpenFlyoutUrl(nextOpen ? item.url : null)
+                    }
+                  >
+                    <PopoverTrigger
+                      render={
+                        <SidebarMenuButton isActive={isParentActive}>
+                          {item.icon}
+                          <span>{item.title}</span>
+                        </SidebarMenuButton>
+                      }
+                    />
+                    <PopoverContent
+                      side="right"
+                      align="start"
+                      sideOffset={10}
+                      className="w-52 gap-1 p-1.5"
+                    >
+                      <Link
+                        to={item.url}
+                        onClick={() => setOpenFlyoutUrl(null)}
+                        className="rounded-md px-2 py-1.5 text-xs font-semibold text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                      >
+                        {item.title}
+                      </Link>
+                      <div className="h-px bg-border/60" />
+                      <div className="flex flex-col gap-0.5">
+                        {item.subItems?.map((subItem, index) => {
+                          const subTabParam = subItem.url.includes('?tab=')
+                            ? subItem.url.split('?tab=')[1]
+                            : null
+                          const isSubActive =
+                            isParentActive &&
+                            (subTabParam === activeTabParam ||
+                              (!activeTabParam && index === 0))
+
+                          return (
+                            <Link
+                              key={subItem.url}
+                              to={subItem.url}
+                              onClick={() => setOpenFlyoutUrl(null)}
+                              className={cn(
+                                'rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-accent hover:text-accent-foreground',
+                                isSubActive
+                                  ? 'bg-accent font-medium text-accent-foreground'
+                                  : 'text-muted-foreground',
+                              )}
+                            >
+                              {subItem.title}
+                            </Link>
+                          )
+                        })}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </SidebarMenuItem>
+              )
+            }
 
             return (
               <SidebarMenuItem key={item.url}>

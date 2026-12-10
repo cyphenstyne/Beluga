@@ -10,6 +10,7 @@ public interface CertificationCouponRepository extends JpaRepository<Certificati
     List<CertificationCoupon> findByStudentUserId(Long studentId);
     boolean existsBySourceEnrollmentId(Long sourceEnrollmentId);
     Optional<CertificationCoupon> findBySourceEnrollmentId(Long sourceEnrollmentId);
+    List<CertificationCoupon> findBySourceEnrollmentIdIn(List<Long> enrollmentIds);
     Optional<CertificationCoupon> findByIdAndStudentUserId(Long id, Long studentId);
     Optional<CertificationCoupon> findByCodeIgnoreCaseAndStudentUserId(String code, Long studentId);
 }

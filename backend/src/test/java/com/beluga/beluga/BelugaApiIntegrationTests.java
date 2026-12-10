@@ -193,6 +193,76 @@ class BelugaApiIntegrationTests {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    @Order(4)
+    void registerRefreshLogoutFeedbackAndFutureYearRuleWork() throws Exception {
+        MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "newstudent@beluga.local",
+                                  "username": "newstudent1",
+                                  "password": "Password@123",
+                                  "role": "STUDENT",
+                                  "fullName": "New Student"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.username").value("newstudent1"))
+                .andReturn();
+
+        Cookie accessCookie = regRes.getResponse().getCookie("access_token");
+        Cookie refreshCookie = regRes.getResponse().getCookie("refresh_token");
+        assertThat(accessCookie).isNotNull();
+        assertThat(refreshCookie).isNotNull();
+
+        // Reject Employed when education has a future endYear
+        mockMvc.perform(patch("/api/v1/me/profile")
+                        .cookie(accessCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "employmentStatus": "Employed",
+                                  "educations": [
+                                    {
+                                      "qualification": "undergrad",
+                                      "institution": "ABC University",
+                                      "fieldOfStudy": "CSE",
+                                      "startYear": "2024",
+                                      "endYear": "2028"
+                                    }
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        // Refresh token rotation succeeds
+        mockMvc.perform(post("/api/v1/auth/refresh").cookie(refreshCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value("newstudent1"));
+
+        // Submit and list feedback
+        mockMvc.perform(post("/api/v1/feedback")
+                        .cookie(accessCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "feedbackType": "SITE_SUGGESTION",
+                                  "targetType": "GENERAL",
+                                  "content": "Great platform!"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/feedback").cookie(accessCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+
+        // Logout succeeds
+        mockMvc.perform(post("/api/v1/auth/logout").cookie(accessCookie))
+                .andExpect(status().isNoContent());
+    }
+
     private Cookie loginAndGetAccessCookie(String email, String password) throws Exception {
         MvcResult res = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

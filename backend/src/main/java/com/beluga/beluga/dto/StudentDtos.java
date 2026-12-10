@@ -48,6 +48,7 @@ public final class StudentDtos {
             String name,
             LocalDate dateOfBirth,
             String lastQualification,
+            List<StudentEducationDto> educations,
             String primaryPhone,
             String secondaryPhone,
             String employmentStatus,

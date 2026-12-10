@@ -55,6 +55,7 @@ export interface ProviderCourse {
   id: string
   name: string
   description: string
+  coverImageUrl?: string | null
   level: CourseDifficulty
   durationDays: number
   avgRating: number
