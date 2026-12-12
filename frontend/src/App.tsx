@@ -1,131 +1,121 @@
-import { Suspense, lazy } from 'react'
-import { MotionConfig } from 'framer-motion'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useState } from 'react'
+import heroImg from './assets/hero.png'
+import reactLogo from './assets/react.svg'
+import viteLogo from './assets/vite.svg'
+import './App.css'
 
-import { AppLayout } from '@/layouts/AppLayout'
-import { PublicLayout } from '@/layouts/PublicLayout'
-import { ROUTES } from '@/routes/route-registry'
+function App() {
+  const [count, setCount] = useState(0)
 
-const LandingPage = lazy(() => import('@/public/LandingPage'))
-const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
-const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'))
-
-const StudentCoursesPage = lazy(() => import('@/pages/student/CoursesPage'))
-const StudentHelperAiPage = lazy(() => import('@/pages/student/HelperAiPage'))
-const StudentDashboardPage = lazy(() => import('@/pages/student/DashboardPage'))
-const StudentProfilePage = lazy(() => import('@/pages/student/ProfilePage'))
-const StudentAllRolesPage = lazy(() => import('@/pages/student/AllRolesPage'))
-const CommonFeedbackPage = lazy(() => import('@/pages/common/FeedbackPage'))
-
-const ProviderDashboardPage = lazy(
-  () => import('@/pages/provider/DashboardPage'),
-)
-const ProviderCoursesPage = lazy(() => import('@/pages/provider/CoursesPage'))
-const ProviderTrainersPage = lazy(() => import('@/pages/provider/TrainersPage'))
-const ProviderAllRolesPage = lazy(() => import('@/pages/provider/AllRolesPage'))
-const ProviderProfilePage = lazy(() => import('@/pages/provider/ProfilePage'))
-
-const AdminDashboardPage = lazy(() => import('@/pages/admin/DashboardPage'))
-const AdminPendingReviewPage = lazy(
-  () => import('@/pages/admin/PendingReviewPage'),
-)
-const AdminKickedPage = lazy(() => import('@/pages/admin/KickedPage'))
-const AdminStudentsPage = lazy(() => import('@/pages/admin/StudentsPage'))
-const AdminCourseProvidersPage = lazy(
-  () => import('@/pages/admin/CourseProvidersPage'),
-)
-
-export function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <BrowserRouter>
-        <Suspense fallback={<div className="min-h-svh bg-background" />}>
-          <Routes>
-          <Route element={<PublicLayout />}>
-            <Route path={ROUTES.public.home} element={<LandingPage />} />
-            <Route path={ROUTES.public.login} element={<LoginPage />} />
-            <Route path={ROUTES.public.register} element={<RegisterPage />} />
-          </Route>
+    <>
+      <section id="center">
+        <div className="hero">
+          <img src={heroImg} className="base" width="170" height="179" alt="" />
+          <img src={reactLogo} className="framework" alt="React logo" />
+          <img src={viteLogo} className="vite" alt="Vite logo" />
+        </div>
+        <div>
+          <h1>Get started</h1>
+          <p>
+            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+          </p>
+        </div>
+        <button
+          type="button"
+          className="counter"
+          onClick={() => setCount((count) => count + 1)}
+        >
+          Count is {count}
+        </button>
+      </section>
 
-          <Route element={<AppLayout />}>
-            <Route
-              path={ROUTES.student.courses}
-              element={<StudentCoursesPage />}
-            />
-            <Route
-              path={ROUTES.student.helperAi}
-              element={<StudentHelperAiPage />}
-            />
-            <Route
-              path={ROUTES.student.dashboard}
-              element={<StudentDashboardPage />}
-            />
-            <Route
-              path={ROUTES.student.profile}
-              element={<StudentProfilePage />}
-            />
-            <Route
-              path={ROUTES.student.allRoles}
-              element={<StudentAllRolesPage />}
-            />
-            <Route
-              path={ROUTES.student.feedback}
-              element={<CommonFeedbackPage />}
-            />
+      <div className="ticks"></div>
 
-            <Route
-              path={ROUTES.provider.dashboard}
-              element={<ProviderDashboardPage />}
-            />
-            <Route
-              path={ROUTES.provider.courses}
-              element={<ProviderCoursesPage />}
-            />
-            <Route
-              path={ROUTES.provider.trainers}
-              element={<ProviderTrainersPage />}
-            />
-            <Route
-              path={ROUTES.provider.allRoles}
-              element={<ProviderAllRolesPage />}
-            />
-            <Route
-              path={ROUTES.provider.profile}
-              element={<ProviderProfilePage />}
-            />
-            <Route
-              path={ROUTES.provider.feedback}
-              element={<CommonFeedbackPage />}
-            />
+      <section id="next-steps">
+        <div id="docs">
+          <svg className="icon" role="presentation" aria-hidden="true">
+            <use href="/icons.svg#documentation-icon"></use>
+          </svg>
+          <h2>Documentation</h2>
+          <p>Your questions, answered</p>
+          <ul>
+            <li>
+              <a href="https://vite.dev/" target="_blank">
+                <img className="logo" src={viteLogo} alt="" />
+                Explore Vite
+              </a>
+            </li>
+            <li>
+              <a href="https://react.dev/" target="_blank">
+                <img className="button-icon" src={reactLogo} alt="" />
+                Learn more
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div id="social">
+          <svg className="icon" role="presentation" aria-hidden="true">
+            <use href="/icons.svg#social-icon"></use>
+          </svg>
+          <h2>Connect with us</h2>
+          <p>Join the Vite community</p>
+          <ul>
+            <li>
+              <a href="https://github.com/vitejs/vite" target="_blank">
+                <svg
+                  className="button-icon"
+                  role="presentation"
+                  aria-hidden="true"
+                >
+                  <use href="/icons.svg#github-icon"></use>
+                </svg>
+                GitHub
+              </a>
+            </li>
+            <li>
+              <a href="https://chat.vite.dev/" target="_blank">
+                <svg
+                  className="button-icon"
+                  role="presentation"
+                  aria-hidden="true"
+                >
+                  <use href="/icons.svg#discord-icon"></use>
+                </svg>
+                Discord
+              </a>
+            </li>
+            <li>
+              <a href="https://x.com/vite_js" target="_blank">
+                <svg
+                  className="button-icon"
+                  role="presentation"
+                  aria-hidden="true"
+                >
+                  <use href="/icons.svg#x-icon"></use>
+                </svg>
+                X.com
+              </a>
+            </li>
+            <li>
+              <a href="https://bsky.app/profile/vite.dev" target="_blank">
+                <svg
+                  className="button-icon"
+                  role="presentation"
+                  aria-hidden="true"
+                >
+                  <use href="/icons.svg#bluesky-icon"></use>
+                </svg>
+                Bluesky
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
 
-            <Route
-              path={ROUTES.admin.dashboard}
-              element={<AdminDashboardPage />}
-            />
-            <Route
-              path={ROUTES.admin.pendingReview}
-              element={<AdminPendingReviewPage />}
-            />
-            <Route path={ROUTES.admin.kicked} element={<AdminKickedPage />} />
-            <Route
-              path={ROUTES.admin.students}
-              element={<AdminStudentsPage />}
-            />
-            <Route
-              path={ROUTES.admin.courseProviders}
-              element={<AdminCourseProvidersPage />}
-            />
-            <Route
-              path={ROUTES.admin.feedback}
-              element={<CommonFeedbackPage />}
-            />
-          </Route>
-
-          <Route path="*" element={<Navigate to={ROUTES.public.home} replace />} />
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
-  </MotionConfig>
+      <div className="ticks"></div>
+      <section id="spacer"></section>
+    </>
   )
 }
 
