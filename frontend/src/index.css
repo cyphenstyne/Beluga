@@ -4,8 +4,8 @@
   --beluga-bg: #A4BAD0;
   --beluga-text: #E6E5DA;
   --beluga-highlight: #5B83AB;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-regular: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --font-highlight: "Story Script", cursive;
 }
 
 html,
@@ -17,13 +17,13 @@ body,
   padding: 0;
   background-color: var(--beluga-bg);
   color: var(--beluga-text);
-  font-family: var(--font-sans);
+  font-family: var(--font-regular);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.font-editorial {
-  font-family: var(--font-serif);
+.font-highlight {
+  font-family: var(--font-highlight);
 }
 
 @keyframes beluga-reveal {

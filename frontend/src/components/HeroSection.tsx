@@ -58,7 +58,7 @@ function HighlightedWord({
   const isScrollDriven = pathRef !== undefined
 
   return (
-    <span className="font-editorial relative inline-block font-normal italic text-[#5B83AB]">
+    <span className="font-highlight relative inline-block font-normal italic text-[#5B83AB]">
       {children}
       <svg
         aria-hidden="true"
