@@ -1,11 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --beluga-bg: #A4BAD0;
-  --beluga-text: #E6E5DA;
-  --beluga-highlight: #5B83AB;
-  --font-regular: "IBM Plex Serif", Georgia, "Times New Roman", serif;
-  --font-highlight: "Story Script", cursive;
+  --beluga-bg: #d5d6da;
+  --beluga-text: #1e1e24;
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-hero: "Playfair Display", Georgia, "Times New Roman", serif;
 }
 
 html,
@@ -17,56 +16,11 @@ body,
   padding: 0;
   background-color: var(--beluga-bg);
   color: var(--beluga-text);
-  font-family: var(--font-regular);
+  font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.font-highlight {
-  font-family: var(--font-highlight);
-}
-
-@keyframes beluga-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes beluga-stroke-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.animate-beluga-reveal {
-  animation: beluga-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-beluga-reveal-delayed {
-  animation: beluga-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
-}
-
-.animate-beluga-stroke {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: beluga-stroke-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-beluga-reveal,
-  .animate-beluga-reveal-delayed,
-  .animate-beluga-stroke {
-    animation: none;
-    opacity: 1;
-    transform: none;
-    stroke-dashoffset: 0;
-  }
+.font-hero {
+  font-family: var(--font-hero);
 }

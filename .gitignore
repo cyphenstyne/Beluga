@@ -6,7 +6,6 @@ node_modules/
 *.local
 !.env.example
 !**/.env.example
-.vscode/
 
 # Build & runtime artifacts
 dist/
@@ -56,19 +55,15 @@ HELP.md
 **/.nb-gradle/
 
 # Visual Studio Code
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-**/.vscode/*
-!**/.vscode/extensions.json
-!**/.vscode/settings.json
+.vscode/
+**/.vscode/
 
 # OS & temporary files
 .DS_Store
 .directory
+*:Zone.Identifier
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
-.vscode/
