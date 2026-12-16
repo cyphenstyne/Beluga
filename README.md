@@ -23,6 +23,12 @@ The repository is structured into the following components:
 
 ## Getting Started
 
+### Development Environment (Nix)
+Requires Nix with flakes enabled. From the repository root, enter the development shell to use JDK 25 and Node.js:
+```bash
+nix develop
+```
+
 ### 1. Database Setup (PostgreSQL)
 Ensure PostgreSQL is running, create the database, and run the SQL scripts:
 ```bash
@@ -31,12 +37,17 @@ psql -U postgres -d beluga -f database/seed.sql
 ```
 
 ### 2. Backend (Spring Boot)
-Requires Java 21 and Maven:
+The Nix development shell provides JDK 25; the Maven wrapper downloads Maven as needed:
 ```bash
 cd backend
 ./mvnw clean spring-boot:run
 ```
 The API server starts on `http://localhost:8080`.
 
-### 3. Frontend (Next.js + shadcn/ui — Upcoming)
-The previous Vite/React frontend has been removed for a clean-slate migration to **Next.js** and **shadcn/ui**, connecting to the Spring Boot backend on `http://localhost:8080`.
+### 3. Frontend (Vite + React)
+The Nix development shell provides Node.js. Install dependencies and start the frontend:
+```bash
+cd frontend
+npm ci
+npm run dev
+```
